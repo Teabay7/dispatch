@@ -13,3 +13,7 @@ npm-debug.*
 # Supabase CLI local state
 supabase/.temp/
 supabase/.branches/
+
+# Firebase config for Android push (EAS file variable GOOGLE_SERVICES_JSON instead)
+google-services.json
+GoogleService-Info.plist

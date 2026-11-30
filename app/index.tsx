@@ -21,6 +21,7 @@ import { supabase } from '@/lib/supabase';
 import { useRiderBankAccount } from '@/lib/useRiderBankAccount';
 import { useRiderCommission } from '@/lib/useRiderCommission';
 import { acceptOffer, declineOffer } from '@/lib/dispatchApi';
+import { offerNotifications, signOutAndStopNotifications } from '@/lib/pushDevice';
 import { useOrderBlock } from '@/lib/useDelivery';
 import { useActiveJob, useMyOffer } from '@/lib/useDispatch';
 import { useMyRiderRating } from '@/lib/useHistory';
@@ -133,11 +134,17 @@ export default function HomeScreen() {
     router.push('/rider-kyc');
   }
 
+  // Going online is when offers start: offer notifications first (once), then go online.
+  async function goOnlineAndOfferNotifications() {
+    await offerNotifications('rider');
+    await online.goOnline();
+  }
+
   async function signOut() {
     setSigningOut(true);
     // Stop sharing location first (best effort; the server also expires stale riders).
     if (online.isOnline) await online.goOffline();
-    await supabase.auth.signOut();
+    await signOutAndStopNotifications();
     // The root layout returns the user to sign-in when the session ends.
   }
 
@@ -216,7 +223,7 @@ export default function HomeScreen() {
             lastSentAt={online.lastSentAt}
             sendFailing={online.sendFailing}
             noFix={online.noFix}
-            onToggle={(value) => (value ? online.goOnline() : online.goOffline())}
+            onToggle={(value) => (value ? goOnlineAndOfferNotifications() : online.goOffline())}
             onFixAccess={online.fixAccess}
           />
           <CommissionCard state={commission.state} company={commission.company} recentPayments={commission.recentPayments} />
