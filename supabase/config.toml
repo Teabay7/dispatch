@@ -53,3 +53,8 @@ verify_jwt = true
 
 [functions.quote-order]
 verify_jwt = true
+
+[functions.send-push]
+# Called by the database (pg_net) and pg_cron with a shared secret, not a user JWT.
+# The function itself refuses any request without the right x-push-secret header.
+verify_jwt = false

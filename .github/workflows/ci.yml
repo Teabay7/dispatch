@@ -59,10 +59,15 @@ jobs:
         working-directory: supabase/functions/quote-order
         run: deno test
 
+      - name: send-push function tests
+        working-directory: supabase/functions/send-push
+        run: deno test
+
       - name: type-check function entry points
         run: |
           deno check --config supabase/functions/places/deno.json supabase/functions/places/index.ts
           deno check --config supabase/functions/quote-order/deno.json supabase/functions/quote-order/index.ts
+          deno check --config supabase/functions/send-push/deno.json supabase/functions/send-push/index.ts
 
   app:
     name: App (typecheck + unit tests)
