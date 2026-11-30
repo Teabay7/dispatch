@@ -11,6 +11,7 @@ import { OfferCard } from '@/components/OfferCard';
 import { KycStatusCard } from '@/components/KycStatusCard';
 import { OnlineCard } from '@/components/OnlineCard';
 import { OrderBlockBanner } from '@/components/OrderBlockBanner';
+import { RiderHistoryCard } from '@/components/RiderHistoryCard';
 import { Screen } from '@/components/Screen';
 import { colors, spacing } from '@/constants/theme';
 import { kycCardState } from '@/lib/kyc';
@@ -22,6 +23,7 @@ import { useRiderCommission } from '@/lib/useRiderCommission';
 import { acceptOffer, declineOffer } from '@/lib/dispatchApi';
 import { useOrderBlock } from '@/lib/useDelivery';
 import { useActiveJob, useMyOffer } from '@/lib/useDispatch';
+import { useMyRiderRating } from '@/lib/useHistory';
 import { useActiveOrders } from '@/lib/useOrders';
 import { useRiderKyc } from '@/lib/useRiderKyc';
 import { useRiderOnline } from '@/lib/useRiderOnline';
@@ -66,6 +68,7 @@ export default function HomeScreen() {
   }, [refresh, reloadKycAfterRefusal, reloadBankAfterRefusal, reloadCommissionAfterRefusal]);
   const online = useRiderOnline(canGoOnline, onAccessLost);
   const activeJob = useActiveJob(kycState === 'approved');
+  const riderRating = useMyRiderRating(kycState === 'approved');
   // Offers reach a rider only while the app is open and they are online (no push yet).
   const myOffer = useMyOffer(canGoOnline && online.phase === 'online' && !activeJob.jobId);
   const [offerBusy, setOfferBusy] = useState<'accept' | 'decline' | null>(null);
@@ -101,6 +104,7 @@ export default function HomeScreen() {
   const reloadOrders = activeOrders.reload;
   const reloadJob = activeJob.reload;
   const reloadBlock = orderBlock.reload;
+  const reloadRating = riderRating.reload;
   useFocusEffect(
     useCallback(() => {
       reloadKyc();
@@ -109,7 +113,8 @@ export default function HomeScreen() {
       reloadOrders();
       reloadJob();
       reloadBlock();
-    }, [reloadKyc, reloadBank, reloadCommission, reloadOrders, reloadJob, reloadBlock]),
+      reloadRating();
+    }, [reloadKyc, reloadBank, reloadCommission, reloadOrders, reloadJob, reloadBlock, reloadRating]),
   );
 
   async function becomeRider() {
@@ -157,6 +162,13 @@ export default function HomeScreen() {
           blocked={!!orderBlock.block}
         />
       ) : null}
+      {isCustomer ? (
+        <Button
+          title="Your orders"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/history', params: { role: 'customer' } })}
+        />
+      ) : null}
 
       {activeJob.jobId ? (
         <CurrentJobCard onOpen={() => router.push({ pathname: '/job/[id]', params: { id: activeJob.jobId! } })} />
@@ -172,6 +184,13 @@ export default function HomeScreen() {
         />
       ) : offerError ? (
         <Text style={styles.errorText}>{offerError}</Text>
+      ) : null}
+
+      {kycState === 'approved' ? (
+        <RiderHistoryCard
+          summary={riderRating.summary}
+          onOpenJobs={() => router.push({ pathname: '/history', params: { role: 'rider' } })}
+        />
       ) : null}
 
       {verifiedRider && commission.isDue ? (

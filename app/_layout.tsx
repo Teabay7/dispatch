@@ -79,6 +79,7 @@ function RootNavigator() {
         <Stack.Screen name="order/new" options={{ title: 'New delivery' }} />
         <Stack.Screen name="order/[id]" options={{ title: 'Your delivery' }} />
         <Stack.Screen name="job/[id]" options={{ title: 'Your job' }} />
+        <Stack.Screen name="history" options={{ title: 'History' }} />
       </Stack.Protected>
     </Stack>
   );

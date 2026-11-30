@@ -6,6 +6,7 @@ import { AssignedRiderCard } from '@/components/AssignedRiderCard';
 import { Button } from '@/components/Button';
 import { CustomerPaymentCard } from '@/components/CustomerPaymentCard';
 import { PaymentNotice } from '@/components/PaymentNotice';
+import { RatingCard } from '@/components/RatingCard';
 import { Screen } from '@/components/Screen';
 import { colors, spacing } from '@/constants/theme';
 import { formatNaira } from '@/lib/commission';
@@ -107,6 +108,8 @@ export default function OrderStatusScreen() {
         paymentReference={order.payment_reference}
         onChanged={reload}
       />
+
+      <RatingCard orderId={order.id} status={order.status} paymentStatus={order.payment_status} />
 
       <View style={styles.card}>
         <Text style={styles.price}>{formatNaira(order.price_kobo)}</Text>
