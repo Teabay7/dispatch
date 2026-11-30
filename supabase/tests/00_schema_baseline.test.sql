@@ -24,7 +24,8 @@ SELECT tables_are(
     'commission_cycles', 'commission_entries', 'company_payment_account',
     'company_payment_account_changes', 'service_areas', 'api_usage', 'order_quotes',
     'order_contacts', 'dispatch_offers', 'cancellation_events', 'admin_review_flags',
-    'order_delivery_pins', 'order_payment_disputes', 'order_admin_actions'
+    'order_delivery_pins', 'order_payment_disputes', 'order_admin_actions',
+    'push_tokens', 'push_notifications', 'push_errors'
   ],
   'public schema has exactly the expected tables'
 );
