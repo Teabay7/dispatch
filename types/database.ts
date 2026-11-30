@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"app_settings": {
                   Row: {
-                    "awaiting_payment_refuse_after_minutes": number,"base_fee_kobo": number,"commission_bps": number,"commission_trips_per_cycle": number,"customer_late_cancel_flag_after": number,"customer_unpaid_flag_after": number,"delivery_pin_max_attempts": number,"dispatch_max_attempts": number,"dispatch_max_radius_m": number,"dispatch_search_minutes": number,"dispute_window_days": number,"dropoff_arrival_radius_m": number,"false_dispute_flag_after": number,"google_calls_per_day": number,"id": number,"max_active_orders_per_customer": number,"max_order_distance_m": number,"offer_timeout_seconds": number,"per_km_rate_kobo": number,"place_searches_per_hour": number,"quote_valid_minutes": number,"quotes_per_hour": number,"rider_late_cancel_flag_after": number,"rider_stale_after_minutes": number,"updated_at": string
+                    "awaiting_payment_refuse_after_minutes": number,"base_fee_kobo": number,"commission_bps": number,"commission_trips_per_cycle": number,"customer_late_cancel_flag_after": number,"customer_unpaid_flag_after": number,"delivery_pin_max_attempts": number,"dispatch_max_attempts": number,"dispatch_max_radius_m": number,"dispatch_search_minutes": number,"dispute_window_days": number,"dropoff_arrival_radius_m": number,"false_dispute_flag_after": number,"google_calls_per_day": number,"id": number,"max_active_orders_per_customer": number,"max_order_distance_m": number,"offer_timeout_seconds": number,"per_km_rate_kobo": number,"place_searches_per_hour": number,"quote_valid_minutes": number,"quotes_per_hour": number,"rating_window_days": number,"rider_late_cancel_flag_after": number,"rider_stale_after_minutes": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "awaiting_payment_refuse_after_minutes"?: number,"base_fee_kobo": number,"commission_bps"?: number,"commission_trips_per_cycle"?: number,"customer_late_cancel_flag_after"?: number,"customer_unpaid_flag_after"?: number,"delivery_pin_max_attempts"?: number,"dispatch_max_attempts"?: number,"dispatch_max_radius_m"?: number,"dispatch_search_minutes"?: number,"dispute_window_days"?: number,"dropoff_arrival_radius_m"?: number,"false_dispute_flag_after"?: number,"google_calls_per_day"?: number,"id"?: number,"max_active_orders_per_customer"?: number,"max_order_distance_m"?: number,"offer_timeout_seconds"?: number,"per_km_rate_kobo": number,"place_searches_per_hour"?: number,"quote_valid_minutes"?: number,"quotes_per_hour"?: number,"rider_late_cancel_flag_after"?: number,"rider_stale_after_minutes"?: number,"updated_at"?: string
+                    "awaiting_payment_refuse_after_minutes"?: number,"base_fee_kobo": number,"commission_bps"?: number,"commission_trips_per_cycle"?: number,"customer_late_cancel_flag_after"?: number,"customer_unpaid_flag_after"?: number,"delivery_pin_max_attempts"?: number,"dispatch_max_attempts"?: number,"dispatch_max_radius_m"?: number,"dispatch_search_minutes"?: number,"dispute_window_days"?: number,"dropoff_arrival_radius_m"?: number,"false_dispute_flag_after"?: number,"google_calls_per_day"?: number,"id"?: number,"max_active_orders_per_customer"?: number,"max_order_distance_m"?: number,"offer_timeout_seconds"?: number,"per_km_rate_kobo": number,"place_searches_per_hour"?: number,"quote_valid_minutes"?: number,"quotes_per_hour"?: number,"rating_window_days"?: number,"rider_late_cancel_flag_after"?: number,"rider_stale_after_minutes"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "awaiting_payment_refuse_after_minutes"?: number,"base_fee_kobo"?: number,"commission_bps"?: number,"commission_trips_per_cycle"?: number,"customer_late_cancel_flag_after"?: number,"customer_unpaid_flag_after"?: number,"delivery_pin_max_attempts"?: number,"dispatch_max_attempts"?: number,"dispatch_max_radius_m"?: number,"dispatch_search_minutes"?: number,"dispute_window_days"?: number,"dropoff_arrival_radius_m"?: number,"false_dispute_flag_after"?: number,"google_calls_per_day"?: number,"id"?: number,"max_active_orders_per_customer"?: number,"max_order_distance_m"?: number,"offer_timeout_seconds"?: number,"per_km_rate_kobo"?: number,"place_searches_per_hour"?: number,"quote_valid_minutes"?: number,"quotes_per_hour"?: number,"rider_late_cancel_flag_after"?: number,"rider_stale_after_minutes"?: number,"updated_at"?: string
+                    "awaiting_payment_refuse_after_minutes"?: number,"base_fee_kobo"?: number,"commission_bps"?: number,"commission_trips_per_cycle"?: number,"customer_late_cancel_flag_after"?: number,"customer_unpaid_flag_after"?: number,"delivery_pin_max_attempts"?: number,"dispatch_max_attempts"?: number,"dispatch_max_radius_m"?: number,"dispatch_search_minutes"?: number,"dispute_window_days"?: number,"dropoff_arrival_radius_m"?: number,"false_dispute_flag_after"?: number,"google_calls_per_day"?: number,"id"?: number,"max_active_orders_per_customer"?: number,"max_order_distance_m"?: number,"offer_timeout_seconds"?: number,"per_km_rate_kobo"?: number,"place_searches_per_hour"?: number,"quote_valid_minutes"?: number,"quotes_per_hour"?: number,"rating_window_days"?: number,"rider_late_cancel_flag_after"?: number,"rider_stale_after_minutes"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -337,9 +337,9 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "accepted_at": string | null,"arrived_dropoff_at": string | null,"arrived_pickup_at": string | null,"base_fee_kobo": number | null,"cancelled_at": string | null,"commission_bps": number | null,"commission_kobo": number,"created_at": string,"customer_id": string,"customer_reported_paid_at": string | null,"delivered_at": string | null,"dispatch_round": number,"dispatch_started_at": string | null,"distance_m": number | null,"distance_source": Database["public"]['Enums']["order_distance_source"] | null,"dropoff_address": string,"dropoff_lat": number,"dropoff_lng": number,"dropoff_place_id": string | null,"dropoff_postcode": string | null,"id": string,"package_description": string | null,"payee_account_id": string | null,"payment_confirmed_at": string | null,"payment_confirmed_by": string | null,"payment_failed_at": string | null,"payment_reference": string | null,"payment_status": Database["public"]['Enums']["payment_status"],"per_km_rate_kobo": number | null,"picked_up_at": string | null,"pickup_address": string,"pickup_lat": number,"pickup_lng": number,"pickup_place_id": string | null,"pickup_postcode": string | null,"price_kobo": number,"priced_with_fallback": boolean | null,"quote_id": string | null,"rider_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"order_ended_at": string | null
+                    "accepted_at": string | null,"arrived_dropoff_at": string | null,"arrived_pickup_at": string | null,"base_fee_kobo": number | null,"cancelled_at": string | null,"commission_bps": number | null,"commission_kobo": number,"created_at": string,"customer_id": string,"customer_reported_paid_at": string | null,"delivered_at": string | null,"dispatch_round": number,"dispatch_started_at": string | null,"distance_m": number | null,"distance_source": Database["public"]['Enums']["order_distance_source"] | null,"dropoff_address": string,"dropoff_lat": number,"dropoff_lng": number,"dropoff_place_id": string | null,"dropoff_postcode": string | null,"id": string,"package_description": string | null,"payee_account_id": string | null,"payment_confirmed_at": string | null,"payment_confirmed_by": string | null,"payment_failed_at": string | null,"payment_reference": string | null,"payment_status": Database["public"]['Enums']["payment_status"],"per_km_rate_kobo": number | null,"picked_up_at": string | null,"pickup_address": string,"pickup_lat": number,"pickup_lng": number,"pickup_place_id": string | null,"pickup_postcode": string | null,"price_kobo": number,"priced_with_fallback": boolean | null,"quote_id": string | null,"rider_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"can_rate_order": boolean | null,"order_ended_at": string | null
                   }
-                  ComputedFields: "order_ended_at"
+                  ComputedFields: "can_rate_order" | "order_ended_at"
                   Insert: {
                     "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"base_fee_kobo"?: number | null,"cancelled_at"?: string | null,"commission_bps"?: number | null,"commission_kobo": number,"created_at"?: string,"customer_id": string,"customer_reported_paid_at"?: string | null,"delivered_at"?: string | null,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_m"?: number | null,"distance_source"?: Database["public"]['Enums']["order_distance_source"] | null,"dropoff_address": string,"dropoff_lat": number,"dropoff_lng": number,"dropoff_place_id"?: string | null,"dropoff_postcode"?: string | null,"id"?: string,"package_description"?: string | null,"payee_account_id"?: string | null,"payment_confirmed_at"?: string | null,"payment_confirmed_by"?: string | null,"payment_failed_at"?: string | null,"payment_reference"?: never,"payment_status"?: Database["public"]['Enums']["payment_status"],"per_km_rate_kobo"?: number | null,"picked_up_at"?: string | null,"pickup_address": string,"pickup_lat": number,"pickup_lng": number,"pickup_place_id"?: string | null,"pickup_postcode"?: string | null,"price_kobo": number,"priced_with_fallback"?: never,"quote_id"?: string | null,"rider_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string
                   }
@@ -593,6 +593,9 @@ isOneToOne: false
 "can_raise_dispute":
 { Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']>,"p_role": string }; Returns: boolean
                            },
+"can_rate_order":
+{ Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: boolean
+                           },
 "cancel_order":
 { Args: { "p_order_id": string }; Returns: undefined
                            },
@@ -711,6 +714,11 @@ isOneToOne: false
               "order_id": string,"reason": string
             }[]
                            },
+"get_my_rider_rating":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "average": number,"rating_count": number
+            }[]
+                           },
 "get_order_contact_details":
 { Args: { "p_order_id": string }; Returns: {
               "customer_name": string,"customer_phone": string,"receiver_name": string,"receiver_phone": string
@@ -719,6 +727,11 @@ isOneToOne: false
 "get_order_dispute":
 { Args: { "p_order_id": string }; Returns: {
               "can_raise": boolean,"created_at": string,"dispute_status": string,"outcome": string,"raised_as": string,"reason": string,"resolved_at": string
+            }[]
+                           },
+"get_order_rating":
+{ Args: { "p_order_id": string }; Returns: {
+              "can_rate": boolean,"comment": string,"rated_at": string,"score": number
             }[]
                            },
 "get_order_receipt":
@@ -784,6 +797,9 @@ isOneToOne: false
                            },
 "raise_payment_dispute":
 { Args: { "p_details": string,"p_order_id": string,"p_reason": string }; Returns: string
+                           },
+"rate_order":
+{ Args: { "p_comment"?: string,"p_order_id": string,"p_score": number }; Returns: undefined
                            },
 "record_commission_payment":
 { Args: { "p_amount_kobo": number,"p_bank_reference": string,"p_note": string,"p_paid_at": string,"p_recorded_by": string,"p_reference_code": string }; Returns: number
