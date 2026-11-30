@@ -22,6 +22,7 @@ import {
   type OrderFormValues,
   type PlaceChoice,
 } from '@/lib/orders';
+import { offerNotifications } from '@/lib/pushDevice';
 import { createOrderFromQuote, requestQuote, type Quote } from '@/lib/ordersApi';
 import { normalizeNigerianPhone } from '@/lib/phone';
 import { useSession } from '@/lib/session';
@@ -129,6 +130,8 @@ export default function NewOrderScreen() {
       if (/expired|already been used/.test(result.error)) setQuote(null);
       return;
     }
+    // The first order is when updates start to matter: offer notifications (once).
+    await offerNotifications('customer');
     router.replace({ pathname: '/order/[id]', params: { id: result.data } });
   }
 

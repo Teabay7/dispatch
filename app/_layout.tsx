@@ -8,7 +8,8 @@ import 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
 import { SessionProvider, useSession } from '@/lib/session';
-import { supabase } from '@/lib/supabase';
+import { signOutAndStopNotifications } from '@/lib/pushDevice';
+import { usePushNotifications } from '@/lib/usePushNotifications';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -41,6 +42,7 @@ export default function RootLayout() {
 function RootNavigator() {
   const { loading, session, isOnboarded, error, refresh } = useSession();
   const signedIn = !!session;
+  usePushNotifications(session?.user.id ?? null, !loading && signedIn && isOnboarded && !error);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -90,7 +92,7 @@ function AccountLoadError({ message, onRetry }: { message: string; onRetry: () =
     <View style={styles.errorContainer}>
       <Text style={styles.errorText}>{message}</Text>
       <Button title="Try again" onPress={onRetry} />
-      <Button title="Sign out" variant="secondary" onPress={() => supabase.auth.signOut()} />
+      <Button title="Sign out" variant="secondary" onPress={signOutAndStopNotifications} />
     </View>
   );
 }

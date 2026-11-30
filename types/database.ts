@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"app_settings": {
                   Row: {
-                    "awaiting_payment_refuse_after_minutes": number,"base_fee_kobo": number,"commission_bps": number,"commission_trips_per_cycle": number,"customer_late_cancel_flag_after": number,"customer_unpaid_flag_after": number,"delivery_pin_max_attempts": number,"dispatch_max_attempts": number,"dispatch_max_radius_m": number,"dispatch_search_minutes": number,"dispute_window_days": number,"dropoff_arrival_radius_m": number,"false_dispute_flag_after": number,"google_calls_per_day": number,"id": number,"max_active_orders_per_customer": number,"max_order_distance_m": number,"offer_timeout_seconds": number,"per_km_rate_kobo": number,"place_searches_per_hour": number,"quote_valid_minutes": number,"quotes_per_hour": number,"rating_window_days": number,"rider_late_cancel_flag_after": number,"rider_stale_after_minutes": number,"updated_at": string
+                    "awaiting_payment_refuse_after_minutes": number,"base_fee_kobo": number,"commission_bps": number,"commission_trips_per_cycle": number,"customer_late_cancel_flag_after": number,"customer_unpaid_flag_after": number,"delivery_pin_max_attempts": number,"dispatch_max_attempts": number,"dispatch_max_radius_m": number,"dispatch_search_minutes": number,"dispute_window_days": number,"dropoff_arrival_radius_m": number,"false_dispute_flag_after": number,"google_calls_per_day": number,"id": number,"max_active_orders_per_customer": number,"max_order_distance_m": number,"offer_timeout_seconds": number,"per_km_rate_kobo": number,"place_searches_per_hour": number,"push_enabled": boolean,"push_hourly_cap_per_user": number,"quote_valid_minutes": number,"quotes_per_hour": number,"rating_window_days": number,"rider_late_cancel_flag_after": number,"rider_stale_after_minutes": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "awaiting_payment_refuse_after_minutes"?: number,"base_fee_kobo": number,"commission_bps"?: number,"commission_trips_per_cycle"?: number,"customer_late_cancel_flag_after"?: number,"customer_unpaid_flag_after"?: number,"delivery_pin_max_attempts"?: number,"dispatch_max_attempts"?: number,"dispatch_max_radius_m"?: number,"dispatch_search_minutes"?: number,"dispute_window_days"?: number,"dropoff_arrival_radius_m"?: number,"false_dispute_flag_after"?: number,"google_calls_per_day"?: number,"id"?: number,"max_active_orders_per_customer"?: number,"max_order_distance_m"?: number,"offer_timeout_seconds"?: number,"per_km_rate_kobo": number,"place_searches_per_hour"?: number,"quote_valid_minutes"?: number,"quotes_per_hour"?: number,"rating_window_days"?: number,"rider_late_cancel_flag_after"?: number,"rider_stale_after_minutes"?: number,"updated_at"?: string
+                    "awaiting_payment_refuse_after_minutes"?: number,"base_fee_kobo": number,"commission_bps"?: number,"commission_trips_per_cycle"?: number,"customer_late_cancel_flag_after"?: number,"customer_unpaid_flag_after"?: number,"delivery_pin_max_attempts"?: number,"dispatch_max_attempts"?: number,"dispatch_max_radius_m"?: number,"dispatch_search_minutes"?: number,"dispute_window_days"?: number,"dropoff_arrival_radius_m"?: number,"false_dispute_flag_after"?: number,"google_calls_per_day"?: number,"id"?: number,"max_active_orders_per_customer"?: number,"max_order_distance_m"?: number,"offer_timeout_seconds"?: number,"per_km_rate_kobo": number,"place_searches_per_hour"?: number,"push_enabled"?: boolean,"push_hourly_cap_per_user"?: number,"quote_valid_minutes"?: number,"quotes_per_hour"?: number,"rating_window_days"?: number,"rider_late_cancel_flag_after"?: number,"rider_stale_after_minutes"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "awaiting_payment_refuse_after_minutes"?: number,"base_fee_kobo"?: number,"commission_bps"?: number,"commission_trips_per_cycle"?: number,"customer_late_cancel_flag_after"?: number,"customer_unpaid_flag_after"?: number,"delivery_pin_max_attempts"?: number,"dispatch_max_attempts"?: number,"dispatch_max_radius_m"?: number,"dispatch_search_minutes"?: number,"dispute_window_days"?: number,"dropoff_arrival_radius_m"?: number,"false_dispute_flag_after"?: number,"google_calls_per_day"?: number,"id"?: number,"max_active_orders_per_customer"?: number,"max_order_distance_m"?: number,"offer_timeout_seconds"?: number,"per_km_rate_kobo"?: number,"place_searches_per_hour"?: number,"quote_valid_minutes"?: number,"quotes_per_hour"?: number,"rating_window_days"?: number,"rider_late_cancel_flag_after"?: number,"rider_stale_after_minutes"?: number,"updated_at"?: string
+                    "awaiting_payment_refuse_after_minutes"?: number,"base_fee_kobo"?: number,"commission_bps"?: number,"commission_trips_per_cycle"?: number,"customer_late_cancel_flag_after"?: number,"customer_unpaid_flag_after"?: number,"delivery_pin_max_attempts"?: number,"dispatch_max_attempts"?: number,"dispatch_max_radius_m"?: number,"dispatch_search_minutes"?: number,"dispute_window_days"?: number,"dropoff_arrival_radius_m"?: number,"false_dispute_flag_after"?: number,"google_calls_per_day"?: number,"id"?: number,"max_active_orders_per_customer"?: number,"max_order_distance_m"?: number,"offer_timeout_seconds"?: number,"per_km_rate_kobo"?: number,"place_searches_per_hour"?: number,"push_enabled"?: boolean,"push_hourly_cap_per_user"?: number,"quote_valid_minutes"?: number,"quotes_per_hour"?: number,"rating_window_days"?: number,"rider_late_cancel_flag_after"?: number,"rider_stale_after_minutes"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -387,6 +387,72 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_errors": {
+                  Row: {
+                    "created_at": string,"id": string,"message": string | null,"order_id": string | null,"source": string,"sqlstate": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"message"?: string | null,"order_id"?: string | null,"source": string,"sqlstate"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"message"?: string | null,"order_id"?: string | null,"source"?: string,"sqlstate"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"push_notifications": {
+                  Row: {
+                    "attempts": number,"body": string,"claimed_at": string | null,"created_at": string,"dedupe_key": string,"dispatch_offer_id": string | null,"expires_at": string,"id": string,"kind": string,"last_error": string | null,"order_id": string | null,"role": string,"sent_at": string | null,"status": string,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"body": string,"claimed_at"?: string | null,"created_at"?: string,"dedupe_key": string,"dispatch_offer_id"?: string | null,"expires_at": string,"id"?: string,"kind": string,"last_error"?: string | null,"order_id"?: string | null,"role": string,"sent_at"?: string | null,"status"?: string,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"body"?: string,"claimed_at"?: string | null,"created_at"?: string,"dedupe_key"?: string,"dispatch_offer_id"?: string | null,"expires_at"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"order_id"?: string | null,"role"?: string,"sent_at"?: string | null,"status"?: string,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_notifications_dispatch_offer_id_fkey"
+      columns: ["dispatch_offer_id"]
+isOneToOne: false
+      referencedRelation: "dispatch_offers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_notifications_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_tokens": {
+                  Row: {
+                    "created_at": string,"disabled_at": string | null,"disabled_reason": string | null,"id": string,"last_registered_at": string,"platform": string,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"disabled_at"?: string | null,"disabled_reason"?: string | null,"id"?: string,"last_registered_at"?: string,"platform": string,"token": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"disabled_at"?: string | null,"disabled_reason"?: string | null,"id"?: string,"last_registered_at"?: string,"platform"?: string,"token"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_tokens_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"ratings": {
                   Row: {
                     "comment": string | null,"created_at": string,"from_id": string,"id": string,"order_id": string,"score": number,"to_id": string
@@ -602,6 +668,11 @@ isOneToOne: false
 "check_admin_text":
 { Args: { "p_note": string,"p_recorded_by": string }; Returns: undefined
                            },
+"claim_push_batch":
+{ Args: { "p_limit"?: number }; Returns: {
+              "body": string,"data": Json,"notification_id": string,"title": string,"token": string,"token_id": string
+            }[]
+                           },
 "commission_for_price":
 { Args: { "p_bps": number,"p_price_kobo": number }; Returns: number
                            },
@@ -756,6 +827,9 @@ isOneToOne: false
 "is_own_kyc_file":
 { Args: { "p_path": string,"p_user_id": string }; Returns: boolean
                            },
+"kick_push_sender":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "lock_dispatch":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -795,6 +869,18 @@ isOneToOne: false
 "price_for_distance":
 { Args: { "p_base_fee_kobo": number,"p_distance_m": number,"p_per_km_rate_kobo": number }; Returns: number
                            },
+"purge_push_history":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"push_distance":
+{ Args: { "p_m": number }; Returns: string
+                           },
+"push_naira":
+{ Args: { "p_kobo": number }; Returns: string
+                           },
+"queue_push":
+{ Args: { "p_body": string,"p_dedupe_key": string,"p_expires_at": string,"p_kind": string,"p_offer_id": string,"p_order_id": string,"p_role": string,"p_title": string,"p_user_id": string }; Returns: undefined
+                           },
 "raise_payment_dispute":
 { Args: { "p_details": string,"p_order_id": string,"p_reason": string }; Returns: string
                            },
@@ -803,6 +889,15 @@ isOneToOne: false
                            },
 "record_commission_payment":
 { Args: { "p_amount_kobo": number,"p_bank_reference": string,"p_note": string,"p_paid_at": string,"p_recorded_by": string,"p_reference_code": string }; Returns: number
+                           },
+"record_push_error":
+{ Args: { "p_message": string,"p_order_id": string,"p_source": string,"p_sqlstate": string }; Returns: undefined
+                           },
+"record_push_results":
+{ Args: { "p_results": Json }; Returns: number
+                           },
+"register_push_token":
+{ Args: { "p_platform": string,"p_token": string }; Returns: undefined
                            },
 "reject_rider_bank_account":
 { Args: { "p_account_id": string,"p_reason": string,"p_recorded_by": string }; Returns: undefined
@@ -866,6 +961,9 @@ isOneToOne: false
                            },
 "take_rider_offline_for_commission":
 { Args: { "p_rider_id": string }; Returns: undefined
+                           },
+"unregister_push_token":
+{ Args: { "p_token": string }; Returns: undefined
                            },
 "use_api_quota":
 { Args: { "p_google_calls": number,"p_kind": string,"p_user_id": string }; Returns: undefined
