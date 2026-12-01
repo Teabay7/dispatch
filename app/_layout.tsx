@@ -5,6 +5,9 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import 'react-native-reanimated';
 
+// Defines the background location task when the app (or its background service) starts.
+import '@/lib/backgroundLocation';
+
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
 import { SessionProvider, useSession } from '@/lib/session';

@@ -14,6 +14,8 @@ import {
   RIDER_CANCEL_REASONS,
   riderCanCancel,
   riderLocationLine,
+  clockTime,
+  isLocationStale,
   updatedAgo,
 } from './dispatch.ts';
 
@@ -71,6 +73,17 @@ test('rider location line: to pickup before, to drop-off after pickup, with fres
   assert.equal(riderLocationLine(loc, 'picked_up', T0), 'At the drop-off · updated 2 min ago');
   assert.equal(updatedAgo('2026-11-26T09:59:40Z', T0), 'updated just now');
   assert.equal(updatedAgo('2026-11-26T08:00:00Z', T0), 'location is old');
+});
+
+test('a position older than the stale window shows "last seen at HH:MM" instead of a live distance', () => {
+  const old = { distance_to_pickup_m: 1200, distance_to_dropoff_m: 60, updated_at: '2026-11-26T09:47:00Z' };
+  const clock = clockTime(old.updated_at);
+  assert.match(clock, /^\d{2}:\d{2}$/);
+  assert.equal(riderLocationLine(old, 'accepted', T0), `Last seen at ${clock}, about 1.2 km from pickup`);
+  assert.equal(riderLocationLine(old, 'picked_up', T0), `Last seen at ${clock}, at the drop-off`);
+  // Just inside the window it is still live.
+  assert.equal(isLocationStale('2026-11-26T09:55:01Z', T0), false);
+  assert.equal(isLocationStale('2026-11-26T09:55:00Z', T0), true);
 });
 
 test('maps link and friendly errors', () => {

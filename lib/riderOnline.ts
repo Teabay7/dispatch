@@ -159,3 +159,140 @@ export function friendlyOnlineError(error: { code?: string | null; message?: str
   }
   return 'We could not reach Dispatch. Check your connection and try again.';
 }
+
+// ---------------------------------------------------------------------------
+// Background sharing (feature 9): a location foreground service started from the
+// rider's own "Go online" tap. No "Allow all the time" permission is used.
+// ---------------------------------------------------------------------------
+
+/** What the location service asks Android for. Sending still follows SEND_RULES. */
+export const BACKGROUND_UPDATES = {
+  /** One position about every minute, also when standing still (keeps the heartbeat alive). */
+  timeIntervalMs: 60_000,
+  /** 0: no distance filter, or a still rider would get no updates with the screen off. */
+  distanceIntervalM: 0,
+} as const;
+
+/** The notification Android shows the whole time the service runs. */
+export const SERVICE_NOTIFICATION = {
+  title: "Dispatch: you're online",
+  body: 'Sharing your location for delivery requests. Open Dispatch and go offline to stop.',
+  color: '#0f766e',
+} as const;
+
+export type TrackingMode = 'background' | 'foreground';
+
+/**
+ * Background (the location service) on Android builds that include it; otherwise
+ * today's foreground-only sharing, with the "Keep Dispatch open" notice.
+ */
+export function trackingMode(input: { platform: string; serviceAvailable: boolean }): TrackingMode {
+  return input.platform === 'android' && input.serviceAvailable ? 'background' : 'foreground';
+}
+
+// --- Disclosure (shown before the permission prompt) -------------------------
+
+/** Change this when the wording changes, so riders see it again. */
+export const DISCLOSURE_VERSION = '2026-12-01';
+
+export const LOCATION_DISCLOSURE = {
+  title: "Share your location while you're online",
+  paragraphs: [
+    "While you are online, Dispatch collects your phone's precise location, about once a minute, including when the app is closed or not in use and when your screen is off.",
+    'We use it to offer you nearby deliveries, and to show your customer where you are after you accept their order.',
+    'Sharing stops as soon as you go offline or sign out. We keep only your latest position, never a history.',
+    'A notification stays on your phone the whole time sharing is on.',
+  ],
+  accept: 'Continue',
+  decline: 'Not now',
+} as const;
+
+export function needsDisclosure(acceptedVersion: string | null): boolean {
+  return acceptedVersion !== DISCLOSURE_VERSION;
+}
+
+// --- Background sending: session and errors -----------------------------------
+
+/** Refresh the sign-in when it expires within this margin (timers may not run in the background). */
+export const SESSION_REFRESH_MARGIN_MS = 120_000;
+
+export function sessionNeedsRefresh(expiresAtSec: number | null | undefined, nowMs: number): boolean {
+  if (!expiresAtSec) return true;
+  return expiresAtSec * 1000 - nowMs <= SESSION_REFRESH_MARGIN_MS;
+}
+
+/** 'retry': keep sharing and try with the next position. 'stop_*': stop the service. */
+export type BackgroundVerdict = 'retry' | 'stop_refused' | 'stop_no_session';
+
+type ErrorLike = { code?: string | null; message?: string | null; status?: number | null; name?: string | null };
+
+/** A failed refresh or a missing sign-in. Network trouble is not a reason to stop. */
+export function classifySessionError(error: ErrorLike): BackgroundVerdict {
+  if (error.name === 'AuthRetryableFetchError' || error.status === 0 || error.status == null) return 'retry';
+  if (error.status >= 500) return 'retry';
+  return 'stop_no_session'; // 400/401/403: refresh token gone, used or revoked
+}
+
+/** A failed location upload. Only the server's refusal stops sharing. */
+export function classifySendError(error: ErrorLike): BackgroundVerdict {
+  return isAccessRefused(error) ? 'stop_refused' : 'retry';
+}
+
+/** The newest of a batch of positions (Android may deliver several at once). */
+export function newestLocation<T extends { timestamp: number }>(locations: readonly T[]): T | null {
+  let newest: T | null = null;
+  for (const l of locations) if (!newest || l.timestamp > newest.timestamp) newest = l;
+  return newest;
+}
+
+// --- Logging: fixed codes only (never coordinates, tokens, addresses or numbers) ---
+
+export const BG_LOG_CODES = [
+  'task_error',
+  'retry_session',
+  'retry_send',
+  'stop_refused',
+  'stop_no_session',
+  'stop_error',
+  'start_failed',
+] as const;
+export type BgLogCode = (typeof BG_LOG_CODES)[number];
+
+export function bgLog(code: BgLogCode): string {
+  return `dispatch-bg: ${code}`;
+}
+
+// --- Battery -------------------------------------------------------------------
+
+export type BatteryAdvice = { show: boolean; message: string; tips: string[] };
+
+const BRAND_TIPS: { match: RegExp; tips: string[] }[] = [
+  {
+    match: /tecno|infinix|itel|transsion/i,
+    tips: [
+      'Phone Master → App management (or Auto-start): allow Dispatch.',
+      'Settings → Battery → App launch → Dispatch → Manage manually: turn on all three switches.',
+    ],
+  },
+  { match: /xiaomi|redmi|poco/i, tips: ['Settings → Apps → Dispatch → Battery saver → No restrictions, and turn on Autostart.'] },
+  { match: /samsung/i, tips: ['Settings → Battery → Background usage limits → Never sleeping apps → add Dispatch.'] },
+  { match: /huawei|honor/i, tips: ['Settings → Battery → App launch → Dispatch → Manage manually: turn on all three switches.'] },
+  { match: /oppo|realme|oneplus|vivo/i, tips: ['Settings → Battery → Dispatch → Allow background activity.'] },
+];
+
+export function batteryAdvice(input: {
+  platform: string;
+  optimisationOn: boolean | null;
+  lowPowerOn: boolean | null;
+  manufacturer: string | null;
+}): BatteryAdvice {
+  if (input.platform !== 'android' || (!input.optimisationOn && !input.lowPowerOn)) {
+    return { show: false, message: '', tips: [] };
+  }
+  const message = input.optimisationOn
+    ? 'Your phone may stop Dispatch to save battery, and you would miss deliveries. Set Dispatch to "Unrestricted" (or "Don\'t optimise").'
+    : 'Battery saver is on. It can delay your location, and you may be set offline. Turn it off while you work if you can.';
+  const brand = BRAND_TIPS.find((b) => input.manufacturer && b.match.test(input.manufacturer));
+  const tips = brand ? brand.tips : ['Settings → Apps → Dispatch → Battery → Unrestricted.'];
+  return { show: true, message, tips };
+}
