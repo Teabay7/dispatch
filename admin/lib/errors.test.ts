@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { friendlyError } from './errors.ts';
+import { enrolErrorMessage, friendlyError } from './errors.ts';
 
 test('known database messages pass through; internal details never do', () => {
   assert.equal(friendlyError('You cannot act on your own order'), 'You cannot act on your own order.');
@@ -9,4 +9,11 @@ test('known database messages pass through; internal details never do', () => {
     'That value is outside the allowed range.');
   assert.match(friendlyError('duplicate key value violates unique constraint "x" DETAIL: Key (phone)=(2348031234567)'), /did not work/);
   assert.match(friendlyError(undefined), /did not work/);
+});
+
+test('authenticator set-up refusals say what to change, without internal details', () => {
+  assert.match(enrolErrorMessage('mfa_totp_enroll_not_enabled'), /TOTP \(App Authenticator\)" to Enabled/);
+  assert.match(enrolErrorMessage('too_many_enrolled_mfa_factors'), /unfinished authenticator set-ups/);
+  assert.match(enrolErrorMessage('something_else'), /Could not start the set-up/);
+  assert.match(enrolErrorMessage(undefined), /Could not start the set-up/);
 });

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { SESSION_COOKIE } from '@/lib/guard';
 import { serverEnv } from '@/lib/env';
+import { enrolErrorMessage } from '@/lib/errors';
 import {
   COOKIE_OPTIONS,
   hashIp,
@@ -134,7 +135,7 @@ export async function startEnrol(): Promise<EnrolState> {
     if (f.factor_type === 'totp' && f.status === 'unverified') await supabase.auth.mfa.unenroll({ factorId: f.id });
   }
   const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Dispatch admin' });
-  if (error || !data) return { error: 'Could not start the set-up. Try again.' };
+  if (error || !data) return { error: enrolErrorMessage(error?.code) };
   return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
 }
 
