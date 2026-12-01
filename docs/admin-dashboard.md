@@ -194,7 +194,7 @@ The sign-in functions only answer the dashboard server, which proves itself with
    ```
 2. **Supabase → Vault → Add new secret:** name `dash_gate_key`; paste.
 3. **Dashboard host:** the server-only environment variable `DASHBOARD_GATE_KEY`, same
-   value. Locally, that's `admin/.env.local`; on Netlify, see §3.
+   value. Locally, that's `admin/.env.local`; on Netlify, **Manage → Keys and secrets** (§3.2).
 4. Copy any other text, so the key is no longer on your clipboard.
 5. Check that the copy in Vault has no line break:
    ```sql
@@ -204,7 +204,7 @@ The sign-in functions only answer the dashboard server, which proves itself with
 
 **Rotate it** (if a host or a laptop may be compromised, or once a year):
 1. Make a new key, as above.
-2. **Edit** `dash_gate_key` in Vault, and **edit** `DASHBOARD_GATE_KEY` on the host.
+2. **Edit** `dash_gate_key` in Vault, and **edit** `DASHBOARD_GATE_KEY` on the host (Netlify: **Manage → Keys and secrets**).
 3. Redeploy.
 
 Sign-in is unavailable between the two edits (a few minutes). Admins who are already
@@ -220,32 +220,113 @@ normally. All pages work now.
 
 ---
 
-## 3. Hosting on Netlify (free plan; not deployed yet)
+## 3. Hosting on Netlify (free plan)
 
-Vercel's free plan is for non-commercial use only, so Netlify's free plan is the choice
-for the pilot.
+The dashboard is live at `https://dispatch-solb.netlify.app`. Vercel's free plan is for
+non-commercial use only, so Netlify's free plan hosts the pilot.
 
-1. **Netlify → Add new site → Import from Git →** this repository.
-2. **Base directory:** `admin`. **Build command:** `npm run build`. **Publish
-   directory:** leave the Next.js default. Netlify detects Next.js and adds its runtime.
-3. **Environment variables** (Site configuration → Environment variables). Mark the
-   three server values as secret and **never** prefix them with `NEXT_PUBLIC_`:
+**Netlify's screens (2026):** Netlify calls projects **Apps**.
+- On the team page, scroll to **Apps** and open **dispatch-solb**.
+- All settings are behind **Manage** in the top bar:
+  - **Manage → Keys and secrets** holds the environment variables;
+  - **Manage → Build and deploy** has the tabs Overview, Files, Deploys, Build settings,
+    Repository, Hooks and Plugins.
+- The search box ("Search or jump to…", ⌘K) mostly finds documentation, not settings.
 
-   | Name | Value |
-   |---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | the project URL |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the anon key |
-   | `DASHBOARD_ORIGIN` | the site address exactly, e.g. `https://dispatch-admin.netlify.app` |
-   | `DASHBOARD_SESSION_SECRET` | new 32+ random bytes (not the local one) |
-   | `DASHBOARD_GATE_KEY` | the same value as Vault `dash_gate_key` |
+### 3.1 What lives in the repository: `admin/netlify.toml`
 
-   Never set `DASHBOARD_BOOTSTRAP` on Netlify (production builds ignore it anyway).
-4. **Node version:** 22 (Netlify setting, or `NODE_VERSION=22`).
-5. After the first deploy, open the site and sign in. If actions say "Request refused",
-   `DASHBOARD_ORIGIN` doesn't match the address in the browser.
+Settings in this file win over the Netlify screens, so a mistyped setting can't break the
+build. It sets:
+- the build command `npm run build`, and the publish directory `.next`;
+- **Netlify's Next.js runtime** (`@netlify/plugin-nextjs`, pinned in
+  `admin/package.json`). Without it, Netlify serves plain files and every page is
+  Netlify's own "Page not found";
+- **production builds only:** `ignore = 'test "$CONTEXT" != "production"'`. Pull-request
+  previews and branch deploys are skipped before any code runs. Pull-request code never
+  runs with the dashboard's keys, and previews don't spend build credits. Netlify then
+  comments "Deploy Preview … canceled" on pull requests: that's the rule working.
 
-The dashboard sets its own security headers: strict content policy, no framing, no
-referrer, no caching. **Don't share the address publicly:** only admins need it.
+In the Netlify screens, only the **base directory** has to be right: `admin`
+(**Manage → Build and deploy → Build settings**). If the build log shows
+`Detected … "expo"` or runs `expo export`, the base directory is wrong and Netlify is
+building the mobile app instead.
+
+### 3.2 Keys and secrets (environment variables)
+
+**Manage → Keys and secrets → Add a key**, one per row. They are never in the repository.
+If you change one, redeploy (§3.3): a live site keeps the values it was built with.
+
+| Key | Value | Secret? |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | the project URL (the app's `EXPO_PUBLIC_SUPABASE_URL`) | no, public by design |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the anon key (the app's `EXPO_PUBLIC_SUPABASE_ANON_KEY`) | no, public by design |
+| `DASHBOARD_ORIGIN` | `https://dispatch-solb.netlify.app`, exactly, no slash at the end | no |
+| `DASHBOARD_SESSION_SECRET` | new 32+ random bytes, **not** the local one | **yes** |
+| `DASHBOARD_GATE_KEY` | the same value as Vault `dash_gate_key` | **yes** |
+
+- **The values must be available to builds and to the running site.** The two
+  `NEXT_PUBLIC_` values are copied into the site **when it is built**.
+- **Never add `DASHBOARD_BOOTSTRAP`** (production builds ignore it anyway).
+- **No `NODE_VERSION` needed:** Netlify's default Node 24 works. CI tests on Node 22.
+
+**Copying values without showing them on screen** (run on the Mac, then paste into
+Netlify with Cmd+V):
+
+```bash
+cd ~/Desktop/projects/dispatch
+grep '^EXPO_PUBLIC_SUPABASE_URL=' .env | cut -d= -f2- | tr -d '\n' | pbcopy        # NEXT_PUBLIC_SUPABASE_URL
+grep '^EXPO_PUBLIC_SUPABASE_ANON_KEY=' .env | cut -d= -f2- | tr -d '\n' | pbcopy   # NEXT_PUBLIC_SUPABASE_ANON_KEY
+openssl rand -base64 48 | tr -d '\n' | pbcopy                                     # DASHBOARD_SESSION_SECRET
+grep '^DASHBOARD_GATE_KEY=' admin/.env.local | cut -d= -f2- | tr -d '\n' | pbcopy  # DASHBOARD_GATE_KEY
+```
+
+Run one line, paste, then the next. Afterwards copy any other text to clear the
+clipboard.
+
+### 3.3 Deploying
+
+- **Every merge to `main` deploys automatically.** Nothing else deploys.
+- **To redeploy by hand** (after changing a key): **Manage → Build and deploy → Deploys**,
+  use the deploy's **⋯** menu or the trigger-deploy option, and clear the cache when
+  offered.
+- **A good build log** shows `Current directory … /admin`, `Detected … "next"`, the route
+  list (`/`, `/login`, `/orders` …), the Next.js runtime step, and ends with
+  **Published**.
+- **Build credits:** the free plan spends credits on every build, shown in the app's
+  left panel. Avoid unnecessary redeploys, and check the monthly allowance before it
+  runs low.
+
+### 3.4 Visibility
+
+The app is **public**: anyone with the address sees the sign-in page. Signing in still
+needs:
+- the SMS code to an active admin's phone;
+- the authenticator code;
+- the sign-in limits and the gate key.
+
+The database refuses admin powers without the authenticator step. Share the address only
+with admins.
+
+Netlify can make the app **private** instead. Then only people signed in to your Netlify
+team can open it, which is an extra lock, but every admin needs a Netlify team seat and
+must sign in to Netlify first, on their phone too.
+
+### 3.5 When something is wrong
+
+| What you see | Cause |
+|---|---|
+| Netlify's own "Page not found" on every page | The Next.js runtime didn't run: check `admin/netlify.toml` is on `main` and the base directory is `admin` |
+| "Your project's URL and Key are required to create a Supabase client" | The two `NEXT_PUBLIC_` keys are missing from **Keys and secrets**, or the site was built before they were added: add them and redeploy |
+| "Request refused" after clicking anything | `DASHBOARD_ORIGIN` doesn't exactly match the address bar |
+| The SMS code is always refused | `DASHBOARD_GATE_KEY` doesn't match Vault `dash_gate_key`, or the Vault secret is missing |
+| "This site is private" on a phone | The app is private: sign in to Netlify in that browser, or make it public (§3.4) |
+
+**Check the security headers:**
+```bash
+curl -sI https://dispatch-solb.netlify.app/login | grep -iE "content-security|x-frame|referrer|cache-control"
+```
+Expect four lines: the dashboard sets a strict content policy, no framing, no referrer
+and no caching.
 
 ---
 
