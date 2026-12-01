@@ -35,7 +35,8 @@ export async function setUpNotifications(): Promise<void> {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
       name: 'Deliveries',
       importance: Notifications.AndroidImportance.HIGH,
-      sound: 'default',
+      // No `sound`: the channel then uses the phone's normal notification sound.
+      // ('default' here is read as a custom sound file that doesn't exist.)
       vibrationPattern: [0, 250, 250, 250],
       // Secure lock screens show only that Dispatch sent something, not the text.
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
