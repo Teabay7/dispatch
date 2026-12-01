@@ -28,6 +28,11 @@ test('new offers and commission due open home', () => {
   assert.deepEqual(routeForNotification({ kind: 'commission_due', role: 'rider', order_id: null }), { pathname: '/' });
 });
 
+test('"you\'re offline" and kinds this app version does not know open home', () => {
+  assert.deepEqual(routeForNotification({ kind: 'set_offline', role: 'rider', order_id: null }), { pathname: '/' });
+  assert.deepEqual(routeForNotification({ kind: 'some_future_kind', role: 'rider', order_id: null }), { pathname: '/' });
+});
+
 test('unknown or malformed data opens home, never a made-up route', () => {
   for (const data of [null, undefined, 'x', 42, {}, { role: 'customer' },
     { kind: 'delivered', role: 'customer', order_id: '../admin' },
