@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { OrderBlockBanner } from '@/components/OrderBlockBanner';
@@ -27,6 +27,7 @@ import { createOrderFromQuote, requestQuote, type Quote } from '@/lib/ordersApi'
 import { normalizeNigerianPhone } from '@/lib/phone';
 import { useSession } from '@/lib/session';
 import { useOrderBlock } from '@/lib/useDelivery';
+import { Text } from '@/components/ui/Text';
 
 export default function NewOrderScreen() {
   const { roles } = useSession();

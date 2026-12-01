@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
@@ -7,6 +7,7 @@ import { formatNaira } from '@/lib/commission';
 import { distanceFromYou, formatCountdown, offerSecondsLeft } from '@/lib/dispatch';
 import type { Offer } from '@/lib/dispatchApi';
 import { formatDistance } from '@/lib/orders';
+import { Text } from '@/components/ui/Text';
 
 type OfferCardProps = {
   offer: Offer;
@@ -53,7 +54,7 @@ export function OfferCard({ offer, fetchedAt, busy, error, onAccept, onDecline }
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#ecfdf5', borderWidth: 2, borderColor: colors.success, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
+  card: { backgroundColor: colors.adireTint, borderWidth: 2, borderColor: colors.success, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   eyebrow: { fontSize: 13, fontWeight: '700', color: colors.success, textTransform: 'uppercase' },
   countdown: { fontSize: 22, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },

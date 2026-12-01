@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
 import { formatNaira } from '@/lib/commission';
 import { orderStatusView } from '@/lib/orders';
 import type { OrderSummary } from '@/lib/useOrders';
+import { Text } from '@/components/ui/Text';
 
 type ActiveOrdersCardProps = {
   orders: OrderSummary[];

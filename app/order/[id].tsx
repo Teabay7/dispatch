@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { AssignedRiderCard } from '@/components/AssignedRiderCard';
 import { Button } from '@/components/Button';
@@ -17,6 +17,7 @@ import { cancelOrder } from '@/lib/ordersApi';
 import { useAssignedRider } from '@/lib/useDispatch';
 import { formatNigerianPhone } from '@/lib/phone';
 import { useOrder } from '@/lib/useOrders';
+import { Text } from '@/components/ui/Text';
 
 export default function OrderStatusScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -158,7 +159,7 @@ export default function OrderStatusScreen() {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
-  stopped: { backgroundColor: '#fef2f2' },
+  stopped: { backgroundColor: colors.dangerTint },
   eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { fontSize: 22, fontWeight: '700', color: colors.text },

@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { RiderPaymentPanel } from '@/components/RiderPaymentPanel';
@@ -21,6 +21,7 @@ import { getContactDetails, markArrived, markPickedUp, riderCancelJob, type Cont
 import { formatDistance, type OrderStatus } from '@/lib/orders';
 import { formatNigerianPhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
+import { Text } from '@/components/ui/Text';
 
 type Job = {
   id: string;

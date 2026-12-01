@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { colors, spacing } from '@/constants/theme';
 import { disputeDetailsError, disputeReasons, type DisputeReason, type DisputeRole } from '@/lib/delivery';
 import { raisePaymentDispute } from '@/lib/deliveryApi';
+import { Text } from '@/components/ui/Text';
 
 type DisputeFormProps = {
   orderId: string;

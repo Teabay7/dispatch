@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
@@ -9,6 +9,7 @@ import { colors } from '@/constants/theme';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { normalizeNigerianPhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
+import { Text } from '@/components/ui/Text';
 
 export default function SignInScreen() {
   const [input, setInput] = useState('');

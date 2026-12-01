@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DisputeForm } from '@/components/DisputeForm';
@@ -25,6 +25,7 @@ import {
   type JobPaymentInfo,
 } from '@/lib/deliveryApi';
 import type { OrderStatus } from '@/lib/orders';
+import { Text } from '@/components/ui/Text';
 
 type RiderPaymentPanelProps = {
   orderId: string;

@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
@@ -9,6 +9,7 @@ import { colors } from '@/constants/theme';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { formatNigerianPhone, normalizeNigerianPhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
+import { Text } from '@/components/ui/Text';
 
 // Matches auth.sms.max_frequency in supabase/config.toml and the hosted setting.
 const RESEND_SECONDS = 60;

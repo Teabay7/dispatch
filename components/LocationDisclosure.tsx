@@ -1,8 +1,9 @@
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
 import { LOCATION_DISCLOSURE } from '@/lib/riderOnline';
+import { Text } from '@/components/ui/Text';
 
 type LocationDisclosureProps = {
   visible: boolean;

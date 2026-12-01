@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/constants/theme';
+import { Text } from '@/components/ui/Text';
 import {
   formatNaira,
   hasCompanyAccount,
@@ -83,7 +84,7 @@ function formatDate(iso: string): string {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
-  alert: { backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca' },
+  alert: { backgroundColor: colors.dangerTint, borderWidth: 1, borderColor: colors.dangerTint },
   eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, color: colors.text },

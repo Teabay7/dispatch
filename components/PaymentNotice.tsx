@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { spacing } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
+import { Text } from '@/components/ui/Text';
 
 /** SPEC 10.4: the customer pays the rider directly; Dispatch takes no payment in the app. */
 export function PaymentNotice() {
@@ -17,7 +18,7 @@ export function PaymentNotice() {
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: '#fef9c3', borderRadius: 8, padding: spacing.sm, gap: spacing.xs },
-  title: { fontSize: 15, fontWeight: '700', color: '#713f12' },
-  body: { fontSize: 14, color: '#713f12' },
+  box: { backgroundColor: colors.warnTint, borderRadius: 8, padding: spacing.sm, gap: spacing.xs },
+  title: { fontSize: 15, fontWeight: '700', color: colors.warn },
+  body: { fontSize: 14, color: colors.warn },
 });

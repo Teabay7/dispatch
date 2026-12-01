@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
 import { BANKS, OTHER_BANK } from '@/lib/bankAccount';
+import { Text } from '@/components/ui/Text';
 
 type BankPickerProps = {
   value: string;
@@ -82,6 +83,6 @@ const styles = StyleSheet.create({
   sheet: { flex: 1, padding: spacing.lg, paddingTop: spacing.xl, gap: spacing.md, backgroundColor: colors.background },
   sheetTitle: { fontSize: 22, fontWeight: '700', color: colors.text },
   option: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderColor: colors.border },
-  optionSelected: { backgroundColor: '#f0fdfa' },
+  optionSelected: { backgroundColor: colors.adireTint },
   optionText: { fontSize: 17, color: colors.text },
 });

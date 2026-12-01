@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { PaymentNotice } from '@/components/PaymentNotice';
 import { colors, spacing } from '@/constants/theme';
 import { formatNaira } from '@/lib/commission';
 import { formatDistance } from '@/lib/orders';
 import type { Quote } from '@/lib/ordersApi';
+import { Text } from '@/components/ui/Text';
 
 type QuoteCardProps = {
   quote: Quote;
