@@ -8,6 +8,11 @@
 --     rider_stale_after_minutes = offline; going offline still deletes the location
 --     row through the existing trigger) plus one notification per rider it sets
 --     offline. A rider who goes offline themselves gets nothing.
+--   * Riders mid-job (an order in accepted or picked_up) are NOT set offline by the
+--     sweep: going offline would delete their location, so they could not mark
+--     arrival at the drop-off and the customer would lose their last position.
+--     Dispatch never offers them a new job while that order is active anyway. They
+--     are swept on the first run after the job ends, if still stale.
 --   * One notification per online session (dedupe key uses online_since), fixed text,
 --     no names, addresses or numbers, and the kill switch and hourly cap apply
 --     (queue_push).
@@ -44,7 +49,8 @@ DECLARE
   r record;
 BEGIN
   -- Same rule as before: last seen at the latest location update, or when the rider
-  -- went online if none has arrived; older than the cutoff = stale.
+  -- went online if none has arrived; older than the cutoff = stale. Riders mid-job
+  -- are left online (see the header).
   FOR r IN
     WITH stale AS (
       SELECT rd.user_id, rd.online_since
@@ -55,6 +61,9 @@ BEGIN
                rd.online_since,
                '-infinity'::timestamptz
              ) < cutoff
+         AND NOT EXISTS (
+               SELECT 1 FROM public.orders o
+                WHERE o.rider_id = rd.user_id AND o.status IN ('accepted', 'picked_up'))
          FOR UPDATE OF rd
     )
     UPDATE public.rider_details rd

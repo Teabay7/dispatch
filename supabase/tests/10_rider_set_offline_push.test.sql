@@ -7,7 +7,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(29);
+SELECT plan(36);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (server context): riders 61..67, approved, verified bank, online,
@@ -54,7 +54,9 @@ $$ SELECT is_online FROM public.rider_details WHERE user_id = pg_temp.u(p_n) $$;
 CREATE FUNCTION pg_temp.offline_pushes(p_n integer) RETURNS integer LANGUAGE sql AS
 $$ SELECT count(*)::integer FROM public.push_notifications WHERE user_id = pg_temp.u(p_n) AND kind = 'set_offline' $$;
 
-SELECT pg_temp.make_rider(n) FROM generate_series(61, 67) AS n;
+SELECT pg_temp.make_rider(n) FROM generate_series(61, 68) AS n;
+INSERT INTO auth.users (id, phone) VALUES (pg_temp.u(699), '2348000000699');
+INSERT INTO public.user_roles (user_id, role) VALUES (pg_temp.u(699), 'customer');
 
 -- 61 fresh; 62 location 10 min old; 63 no location, online for 10 min; 64 no location, just online.
 SELECT pg_temp.age_location(62, interval '10 minutes');
@@ -125,6 +127,35 @@ SELECT is(pg_temp.offline_pushes(61), 0, 'a rider who goes offline themselves is
 UPDATE public.user_roles SET status = 'suspended', suspended_reason = 'test' WHERE user_id = pg_temp.u(64) AND role = 'rider';
 SELECT is(pg_temp.online(64), false, 'suspension sets the rider offline');
 SELECT is(pg_temp.offline_pushes(64), 0, 'and does not send "you''re offline"');
+
+-- ---------------------------------------------------------------------------
+-- Riders mid-job are not swept
+-- ---------------------------------------------------------------------------
+CREATE TEMP TABLE job (id uuid);
+WITH o AS (
+  INSERT INTO public.orders (customer_id, rider_id, status, pickup_address, pickup_lat, pickup_lng,
+                             dropoff_address, dropoff_lat, dropoff_lng, price_kobo, commission_kobo,
+                             distance_m, distance_source, accepted_at)
+  VALUES (pg_temp.u(699), pg_temp.u(68), 'accepted', 'TEST pickup, Ede', 7.7350, 4.4360,
+          'TEST drop-off, Ede', 7.7450, 4.4450, 205000, 30750, 2350, 'routes', now())
+  RETURNING id)
+INSERT INTO job SELECT id FROM o;
+SELECT pg_temp.age_location(68, interval '10 minutes');
+UPDATE public.rider_details SET is_online = true WHERE user_id = pg_temp.u(62);
+SELECT pg_temp.online_since(62, interval '8 minutes');
+
+SELECT is(public.expire_stale_riders(), 1, 'a stale rider without a job is set offline; the one mid-job is not counted');
+SELECT is((pg_temp.online(68), pg_temp.online(62))::text, '(t,f)', 'the rider mid-job stays online; the other goes offline');
+SELECT is(pg_temp.offline_pushes(68), 0, 'the rider mid-job gets no notification');
+SELECT is((SELECT count(*)::integer FROM public.rider_locations WHERE rider_id = pg_temp.u(68)), 1,
+  'the rider mid-job keeps their last position (the customer can see when it was)');
+
+UPDATE public.orders SET status = 'picked_up', picked_up_at = now() WHERE id = (SELECT id FROM job);
+SELECT is(public.expire_stale_riders(), 0, 'still exempt after pickup');
+
+UPDATE public.orders SET status = 'cancelled_by_customer' WHERE id = (SELECT id FROM job);
+SELECT is(public.expire_stale_riders(), 1, 'once the job ends, the next run sets the stale rider offline');
+SELECT is((pg_temp.online(68)::text || ' ' || pg_temp.offline_pushes(68)), 'false 1', 'and tells them, once');
 
 -- ---------------------------------------------------------------------------
 -- Kill switch, broken outbox, failing update
