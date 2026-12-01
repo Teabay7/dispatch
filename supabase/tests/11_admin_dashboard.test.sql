@@ -8,7 +8,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(108);
+SELECT plan(109);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (server context)
@@ -319,9 +319,12 @@ SELECT throws_ok($$SELECT public.dash_update_settings('{"push_enabled": 1}')$$, 
   'settings keep their type');
 SELECT lives_ok($$SELECT public.dash_update_settings('{"rating_window_days": 10}')$$, 'an admin changes a setting');
 SELECT lives_ok($$UPDATE public.app_settings SET dispute_window_days = 8$$, 'an admin changes a setting directly');
-SELECT is((SELECT count(*)::integer FROM public.dash_settings_checks() WHERE definition ~ 'BETWEEN'),
-  (SELECT count(*)::integer FROM pg_constraint WHERE conrelid = 'public.app_settings'::regclass AND pg_get_constraintdef(oid) ~ 'BETWEEN'),
+SELECT is((SELECT count(*)::integer FROM public.dash_settings_checks() WHERE definition ~ '>= .* AND .* <='),
+  (SELECT count(*)::integer FROM pg_constraint WHERE conrelid = 'public.app_settings'::regclass AND contype = 'c'
+      AND pg_get_constraintdef(oid) ~ '>= .* AND .* <='),
   'the dashboard can read every allowed range');
+SELECT cmp_ok((SELECT count(*)::integer FROM public.dash_settings_checks() WHERE definition ~ '>= .* AND .* <='), '>=', 20,
+  'there are ranges to read (more than 20 settings have one)');
 RESET ROLE;
 SELECT pg_temp.server();
 SELECT is(pg_temp.audits('update_settings'), 2, 'both setting changes are audited once each');
