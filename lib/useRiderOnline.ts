@@ -1,9 +1,20 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
 import {
+  backgroundSharingAvailable,
+  isBackgroundSharing,
+  onBackgroundEvent,
+  startBackgroundSharingFromTap,
+  stopBackgroundSharing,
+} from '@/lib/backgroundLocation';
+import {
+  DISCLOSURE_VERSION,
   friendlyOnlineError,
+  needsDisclosure,
+  type TrackingMode,
   isAccessRefused,
   LOCATION_WATCH,
   SEND_RULES,
@@ -21,6 +32,9 @@ import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
 export type OnlinePhase = 'loading' | 'offline' | 'going_online' | 'online' | 'going_offline';
+
+/** Remembers on this phone which disclosure wording the rider accepted. */
+const DISCLOSURE_KEY = 'dispatch.locationDisclosure';
 
 /** How often the app checks whether a heartbeat is due. */
 const HEARTBEAT_CHECK_MS = 30_000;
@@ -53,8 +67,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 /**
  * Online/offline for an approved rider with an active rider role, and sending their
- * location while online. Foreground only: updates stop when the app is not open,
- * and the server sets the rider offline once they go stale.
+ * location while online.
+ *
+ * - 'background' mode (builds with the location service, Android): the service sends
+ *   positions with the screen off. It is started only from the rider's own tap.
+ * - 'foreground' mode (older builds, or if the service could not start, or after the
+ *   app was reopened and the service had been stopped): the app sends while it is open.
+ *   The server sets the rider offline once they go stale.
  *
  * `onAccessLost` runs when the server refuses (suspended, rejected, set offline),
  * so the caller can reload roles and KYC status.
@@ -69,6 +88,11 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
   const [lastSentAt, setLastSentAt] = useState<number | null>(null);
   const [sendFailing, setSendFailing] = useState(false);
   const [noFix, setNoFix] = useState(false);
+  const [mode, setMode] = useState<TrackingMode | null>(null);
+  /** Online, but sharing only while the app is open although this build can do more. */
+  const [backgroundOff, setBackgroundOff] = useState(false);
+  const [disclosureOpen, setDisclosureOpen] = useState(false);
+  const disclosureAnswer = useRef<((accepted: boolean) => void) | null>(null);
 
   const watchRef = useRef<Location.LocationSubscription | null>(null);
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -77,6 +101,8 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
   const sendingRef = useRef(false);
   const heartbeatRunningRef = useRef(false);
   const onlineRef = useRef(false);
+  const modeRef = useRef<TrackingMode | null>(null);
+  modeRef.current = mode;
   const onAccessLostRef = useRef(onAccessLost);
   onAccessLostRef.current = onAccessLost;
 
@@ -98,12 +124,40 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
   const handleRefused = useCallback(
     (refusal: { code?: string | null; message?: string | null }) => {
       stopTracking();
+      stopBackgroundSharing();
+      setMode(null);
+      setBackgroundOff(false);
       setPhase('offline');
       setError(friendlyOnlineError(refusal));
       onAccessLostRef.current();
     },
     [stopTracking],
   );
+
+  // Background mode: show what the service is doing while the app is open.
+  useEffect(() => {
+    const unsubscribe = onBackgroundEvent((event) => {
+      if (modeRef.current !== 'background') return;
+      if (event.type === 'sent') {
+        setLastSentAt(event.at);
+        setSendFailing(false);
+        setNoFix(false);
+      } else if (event.type === 'failing') {
+        setSendFailing(true);
+      } else if (event.reason === 'refused') {
+        handleRefused({ code: '42501' });
+      } else {
+        stopTracking();
+        setMode(null);
+        setBackgroundOff(false);
+        setPhase('offline');
+        setError('Dispatch stopped sharing your location because you are signed out. Sign in and go online again.');
+      }
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [handleRefused, stopTracking]);
 
   const send = useCallback(
     async (fix: Fix): Promise<boolean> => {
@@ -212,11 +266,60 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
     return mapLocationAccess(toPermissionInput(permission), servicesOn);
   }, []);
 
-  const goOnline = useCallback(async () => {
+  /** Shows the disclosure and waits for the rider's answer. */
+  const askDisclosure = useCallback(
+    () =>
+      new Promise<boolean>((resolve) => {
+        disclosureAnswer.current = resolve;
+        setDisclosureOpen(true);
+      }),
+    [],
+  );
+
+  const answerDisclosure = useCallback(async (accepted: boolean) => {
+    setDisclosureOpen(false);
+    if (accepted) await AsyncStorage.setItem(DISCLOSURE_KEY, DISCLOSURE_VERSION).catch(() => undefined);
+    disclosureAnswer.current?.(accepted);
+    disclosureAnswer.current = null;
+  }, []);
+
+  /**
+   * Starts the location service. `fromTap` must be true only when called from the
+   * rider's own tap while the app is on screen; restore and background paths pass false.
+   */
+  const startServiceFromTap = useCallback(async (fromTap: boolean): Promise<boolean> => {
+    if (!fromTap || !backgroundSharingAvailable) return false;
+    try {
+      await startBackgroundSharingFromTap('go_online_tap');
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const goOnlineInternal = useCallback(async (fromTap: boolean) => {
     if (!userId) return;
     setError(null);
     setAccess(null);
     setPhase('going_online');
+
+    if (fromTap && backgroundSharingAvailable) {
+      // Before any permission prompt: what is collected, when and why.
+      const accepted = await AsyncStorage.getItem(DISCLOSURE_KEY).catch(() => null);
+      if (needsDisclosure(accepted) && !(await askDisclosure())) {
+        setPhase('offline');
+        return;
+      }
+    }
+
+    // Reopening the app while the service still runs: attach to it, start nothing.
+    if (!fromTap && (await isBackgroundSharing())) {
+      onlineRef.current = true;
+      setMode('background');
+      setBackgroundOff(false);
+      setPhase('online');
+      return;
+    }
 
     let accessState: LocationAccess;
     try {
@@ -262,6 +365,13 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
     latestFixRef.current = firstFix;
     const sent = await send(firstFix);
     if (!sent && !onlineRef.current) return; // refused: handleRefused already ran
+
+    if (await startServiceFromTap(fromTap)) {
+      setMode('background');
+      setBackgroundOff(false);
+      setPhase('online');
+      return;
+    }
     try {
       await startTracking();
     } catch {
@@ -273,13 +383,39 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
       setError('We could not start sharing your location. Try again.');
       return;
     }
+    setMode('foreground');
+    // This build could share in the background, but it isn't (restored, or the service
+    // would not start): offer the rider a tap to turn it on.
+    setBackgroundOff(backgroundSharingAvailable);
     setPhase('online');
-  }, [userId, checkAccess, send, startTracking, stopTracking]);
+  }, [userId, askDisclosure, checkAccess, send, startServiceFromTap, startTracking, stopTracking]);
+
+  /** From the rider's tap only. */
+  const goOnline = useCallback(() => goOnlineInternal(true), [goOnlineInternal]);
+
+  /** "Share in background" tap: switch a foreground-only session to the service. */
+  const shareInBackground = useCallback(async () => {
+    if (!onlineRef.current) return;
+    if (!(await startServiceFromTap(true))) {
+      setError('We could not start background sharing. Keep Dispatch open, or go offline and online again.');
+      return;
+    }
+    watchRef.current?.remove();
+    watchRef.current = null;
+    if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+    heartbeatRef.current = null;
+    setMode('background');
+    setBackgroundOff(false);
+    setError(null);
+  }, [startServiceFromTap]);
 
   /** Stops sending first, then tells the server. Returns false if the server was not reached. */
   const goOffline = useCallback(async (): Promise<boolean> => {
     if (!userId) return true;
     stopTracking();
+    await stopBackgroundSharing();
+    setMode(null);
+    setBackgroundOff(false);
     setPhase('going_offline');
     setError(null);
     const { error: toggleError } = await supabase
@@ -319,6 +455,9 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
   useEffect(() => {
     if (!enabled || !userId) {
       stopTracking();
+      stopBackgroundSharing(); // no longer allowed online (or signed out): stop the service
+      setMode(null);
+      setBackgroundOff(false);
       setPhase('offline');
       return;
     }
@@ -328,7 +467,7 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
       const serverOnline = await loadServerState();
       if (cancelled) return;
       if (serverOnline) {
-        await goOnline();
+        await goOnlineInternal(false); // restore: never starts the service
       } else {
         setPhase('offline');
       }
@@ -347,6 +486,8 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
     if (!enabled) return;
     const subscription = AppState.addEventListener('change', async (state) => {
       if (state !== 'active') {
+        // Foreground mode: stop the heartbeat (never claim freshness without a live
+        // app). Background mode: the service keeps sending.
         if (heartbeatRef.current) clearInterval(heartbeatRef.current);
         heartbeatRef.current = null;
         return;
@@ -355,10 +496,25 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
       const serverOnline = await loadServerState();
       if (serverOnline === false) {
         stopTracking();
+        await stopBackgroundSharing();
+        setMode(null);
+        setBackgroundOff(false);
         setPhase('offline');
         setError('You were set offline because Dispatch did not hear from your phone for a few minutes.');
         onAccessLostRef.current();
         return;
+      }
+      if (modeRef.current === 'background') {
+        if (await isBackgroundSharing()) return; // still running: nothing to do
+        // The phone stopped the service while the app was away. Share while open,
+        // and offer a tap to turn background sharing back on.
+        setMode('foreground');
+        setBackgroundOff(true);
+        try {
+          await startTracking();
+        } catch {
+          setNoFix(true);
+        }
       }
       if (!heartbeatRef.current) heartbeatRef.current = setInterval(heartbeat, HEARTBEAT_CHECK_MS);
       try {
@@ -375,10 +531,15 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
       }
     });
     return () => subscription.remove();
-  }, [enabled, loadServerState, stopTracking, heartbeat, send]);
+  }, [enabled, loadServerState, stopTracking, startTracking, heartbeat, send]);
 
   return {
     phase,
+    mode,
+    backgroundOff,
+    shareInBackground,
+    disclosureOpen,
+    answerDisclosure,
     isOnline: phase === 'online',
     access,
     error,
