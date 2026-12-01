@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import type { NextConfig } from 'next';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
@@ -19,6 +21,8 @@ const csp = [
 ].join('; ');
 
 const config: NextConfig = {
+  // The repository root: the dashboard shares types/database.ts with the app.
+  turbopack: { root: path.join(process.cwd(), '..') },
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
