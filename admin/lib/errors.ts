@@ -59,7 +59,7 @@ export function enrolErrorMessage(code: string | null | undefined, status?: numb
       // Only a short code and the HTTP status: never Supabase's free-text message.
       const safeCode = code && /^[a-z_]{1,60}$/.test(code) ? code : 'none';
       const safeStatus = typeof status === 'number' && Number.isInteger(status) ? status : 'none';
-      return `Could not start the set-up (code: ${safeCode}, status: ${safeStatus}). Reload the page and try again.`;
+      return `Could not start the set-up (code: ${safeCode}, status: ${safeStatus}). If this account has no email address, an admin must add one first (admin guide §2.3). Otherwise reload the page and try again.`;
     }
   }
 }

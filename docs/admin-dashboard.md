@@ -95,6 +95,22 @@ Every `active` admin needs `verified_authenticators = 1` before the push.
    SELECT id, 'admin' FROM public.profiles WHERE phone = '2348000000190'
    ON CONFLICT DO NOTHING;
    ```
+3. **Give the account an email address** (required before the authenticator works).
+   Supabase labels each authenticator with the account's email. Accounts made with a
+   phone number have none, and the set-up then fails (Supabase's log says "AccountName
+   must be set").
+   - Use a **work address the company controls**, one per admin: not a personal or
+     shared mailbox.
+   - First make sure email sign-in is off: **Authentication → Sign In / Providers →
+     Email** disabled. Then the address is only a label: it can't be used to sign in,
+     and no email is sent.
+   ```sql
+   UPDATE auth.users
+      SET email = lower('admin1@yourcompany.ng'),
+          email_confirmed_at = now()
+    WHERE phone = '2348000000190';   -- expect UPDATE 1
+   ```
+   A "duplicate key" error means another account already uses that address.
 
 ### 2.4 Set up the authenticator locally (bootstrap mode)
 
@@ -314,8 +330,9 @@ SELECT at, action, target_type, details FROM public.admin_audit_log
 WHERE at > now() - interval '1 day' ORDER BY at DESC;
 ```
 
-**Adding another admin:** §2.3, then they set up their authenticator through the
-dashboard (no bootstrap mode needed once everything is live). Granting the role from a
+**Adding another admin:** §2.3 (all three steps, including the email address), then they
+set up their authenticator through the dashboard (no bootstrap mode needed once
+everything is live). Granting the role from a
 dashboard admin login is recorded as `grant_role`; from the SQL Editor it isn't, so note
 who did it.
 
