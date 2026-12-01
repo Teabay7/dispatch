@@ -17,3 +17,8 @@ supabase/.branches/
 # Firebase config for Android push (EAS file variable GOOGLE_SERVICES_JSON instead)
 google-services.json
 GoogleService-Info.plist
+
+# Admin dashboard (Next.js) build output
+admin/.next/
+admin/next-env.d.ts
+admin/*.tsbuildinfo
