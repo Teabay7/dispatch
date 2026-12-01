@@ -1,0 +1,11 @@
+# Netlify settings for the admin dashboard (read from the base directory "admin").
+# These override the Netlify UI, so the build can't silently fall back to the
+# Expo app at the repository root. Secrets are set in the Netlify UI, never here.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# Runs Next.js server pages, server actions and proxy.ts on Netlify. Without it the
+# site is served as plain files and every page is Netlify's "Page not found".
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
