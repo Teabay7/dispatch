@@ -4,6 +4,10 @@
 [build]
   command = "npm run build"
   publish = ".next"
+  # Build only the live site from main. Pull-request previews and branch deploys
+  # are skipped before any code runs: PR code never runs with the dashboard's
+  # keys, and no build credits are used. (Exit code 0 = skip the build.)
+  ignore = 'test "$CONTEXT" != "production"'
 
 # Runs Next.js server pages, server actions and proxy.ts on Netlify. Without it the
 # site is served as plain files and every page is Netlify's "Page not found".
