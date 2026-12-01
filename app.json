@@ -61,6 +61,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "57da924f-a8cd-4978-acc4-60d1a967e800"
+      }
+    },
+    "owner": "teabay7s-team"
   }
 }
