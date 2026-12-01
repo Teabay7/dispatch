@@ -1,5 +1,7 @@
 # Rider KYC: admin guide (until the admin panel exists)
 
+> **Admin dashboard:** day-to-day admin actions are now on the dashboard (see `admin-dashboard.md`), which records who did what from their login. The SQL Editor steps below still work as a fallback. Since the dashboard migration, admin powers through the app or API need the authenticator step, and admins read KYC files and bank accounts only through the dashboard's logged views (the SQL Editor is unaffected).
+
 Riders submit their name, an ID photo (front), a selfie and bike details from the
 app. An admin approves or rejects each rider by hand (SPEC.md §10.7). Until the
 admin panel is built, do it from the **Supabase dashboard**:

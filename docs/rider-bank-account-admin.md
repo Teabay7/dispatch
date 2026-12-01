@@ -1,5 +1,7 @@
 # Rider bank accounts: admin guide (until the admin panel exists)
 
+> **Admin dashboard:** day-to-day admin actions are now on the dashboard (see `admin-dashboard.md`), which records who did what from their login. The SQL Editor steps below still work as a fallback. Since the dashboard migration, admin powers through the app or API need the authenticator step, and admins read KYC files and bank accounts only through the dashboard's logged views (the SQL Editor is unaffected).
+
 Customers pay riders directly, into the rider's own bank account (SPEC.md §10.4 and
 §10.8). Every rider adds that account in the app, and an admin approves it by hand
 before the rider can go online. Until the admin panel is built, do this in the
