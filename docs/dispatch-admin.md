@@ -1,5 +1,7 @@
 # Dispatch: setup, admin and test guide
 
+> **Admin dashboard:** day-to-day admin actions are now on the dashboard (see `admin-dashboard.md`), which records who did what from their login. The SQL Editor steps below still work as a fallback. Since the dashboard migration, admin powers through the app or API need the authenticator step, and admins read KYC files and bank accounts only through the dashboard's logged views (the SQL Editor is unaffected).
+
 Dispatch finds a rider for each new order. It all runs **in the database**, so it
 doesn't depend on anyone's phone staying open:
 

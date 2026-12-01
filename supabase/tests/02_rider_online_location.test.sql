@@ -69,7 +69,7 @@ VALUES
 -- r1: offline riders cannot send location; going online; sending location
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -135,7 +135,7 @@ SELECT throws_ok(
 -- r2 goes online with a location; riders only see their own
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated","aal":"aal2"}', true);
 UPDATE public.rider_details SET is_online = true
  WHERE user_id = '00000000-0000-0000-0000-00000000b002';
 INSERT INTO public.rider_locations (rider_id, lat, lng)
@@ -156,7 +156,7 @@ SELECT is(
 -- p1: pending KYC
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b005","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b005","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$UPDATE public.rider_details SET is_online = true
@@ -174,7 +174,7 @@ SELECT throws_ok(
 -- c1: a customer cannot read the rider's location, even with an order
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b007","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b007","role":"authenticated","aal":"aal2"}', true);
 
 SELECT is(
   (SELECT count(*)::int FROM public.rider_locations),
@@ -187,7 +187,7 @@ UPDATE public.orders SET status = 'accepted'
  WHERE customer_id = '00000000-0000-0000-0000-00000000b007';
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b007","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b007","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT is(
@@ -215,7 +215,7 @@ SELECT is(
 
 RESET ROLE;
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b008","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b008","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT is(
@@ -227,7 +227,7 @@ SELECT is(
 -- Going offline deletes the location; offline riders cannot send again
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated","aal":"aal2"}', true);
 
 SELECT lives_ok(
   $$UPDATE public.rider_details SET is_online = false
@@ -254,7 +254,7 @@ SELECT throws_ok(
 -- Suspension: s1 is online with a location, then the rider role is suspended
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b006","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b006","role":"authenticated","aal":"aal2"}', true);
 UPDATE public.rider_details SET is_online = true
  WHERE user_id = '00000000-0000-0000-0000-00000000b006';
 INSERT INTO public.rider_locations (rider_id, lat, lng)
@@ -277,7 +277,7 @@ SELECT is(
   'Suspending the rider role deletes their location');
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b006","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b006","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -387,7 +387,7 @@ SELECT throws_ok($$SELECT public.expire_stale_riders()$$, '42501', NULL,
 RESET ROLE;
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.expire_stale_riders()$$, '42501', NULL,
   'A signed-in user cannot call expire_stale_riders()');

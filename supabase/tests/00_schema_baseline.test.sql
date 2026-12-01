@@ -25,7 +25,8 @@ SELECT tables_are(
     'company_payment_account_changes', 'service_areas', 'api_usage', 'order_quotes',
     'order_contacts', 'dispatch_offers', 'cancellation_events', 'admin_review_flags',
     'order_delivery_pins', 'order_payment_disputes', 'order_admin_actions',
-    'push_tokens', 'push_notifications', 'push_errors'
+    'push_tokens', 'push_notifications', 'push_errors',
+    'admin_audit_log', 'admin_kyc_grants', 'admin_signin_attempts'
   ],
   'public schema has exactly the expected tables'
 );
@@ -115,7 +116,7 @@ SELECT throws_ok(
 -- ---------------------------------------------------------------------------
 SELECT set_config(
   'request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',
+  '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}',
   true
 );
 

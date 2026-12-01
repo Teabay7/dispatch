@@ -1,5 +1,7 @@
 # Commission: admin guide (until the admin panel exists)
 
+> **Admin dashboard:** day-to-day admin actions are now on the dashboard (see `admin-dashboard.md`), which records who did what from their login. The SQL Editor steps below still work as a fallback. Since the dashboard migration, admin powers through the app or API need the authenticator step, and admins read KYC files and bank accounts only through the dashboard's logged views (the SQL Editor is unaffected).
+
 Riders keep the fare. They owe Dispatch a commission on every counted trip, and pay
 it every few trips by bank transfer to the company account (SPEC.md §10.3, §10.9,
 §10.10). Until the admin panel is built, you record those payments in the

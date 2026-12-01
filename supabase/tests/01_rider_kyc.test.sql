@@ -69,7 +69,7 @@ UPDATE public.rider_details SET is_online = true
 -- r1: uploads and first submission
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT lives_ok(
@@ -208,7 +208,7 @@ SELECT isnt(
 -- r1: sees the reason and resubmits
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT is(
@@ -255,7 +255,7 @@ SELECT user_id, 'Test Bank', '0000000301', full_name, 'match',
   FROM public.rider_details WHERE user_id = '00000000-0000-0000-0000-00000000a001';
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT lives_ok(
@@ -284,7 +284,7 @@ SELECT is(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a003","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a003","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -313,7 +313,7 @@ UPDATE public.rider_details SET kyc_status = 'rejected', rejection_reason = 'Pla
  WHERE user_id = '00000000-0000-0000-0000-00000000a003';
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a003","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a003","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -326,7 +326,7 @@ SELECT throws_ok(
 -- c1: customer only, unaffected
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a004","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a004","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$INSERT INTO public.rider_details
@@ -361,7 +361,7 @@ SELECT lives_ok(
 -- a1: admin sees everything and is recorded as reviewer
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a005","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a005","role":"authenticated","aal":"aal2"}', true);
 
 SELECT is(
   (SELECT count(*) FROM public.rider_details),
@@ -371,8 +371,8 @@ SELECT is(
 
 SELECT is(
   (SELECT count(*) FROM storage.objects WHERE bucket_id = 'rider-kyc'),
-  7::bigint,
-  'an admin can see every KYC file'
+  0::bigint,
+  'an admin reads KYC files only during a logged 2-minute grant (feature 10)'
 );
 
 UPDATE public.rider_details SET kyc_status = 'approved'

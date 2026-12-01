@@ -1,5 +1,7 @@
 # Delivery and payment: setup, admin and test guide
 
+> **Admin dashboard:** day-to-day admin actions are now on the dashboard (see `admin-dashboard.md`), which records who did what from their login. The SQL Editor steps below still work as a fallback. Since the dashboard migration, admin powers through the app or API need the authenticator step, and admins read KYC files and bank accounts only through the dashboard's logged views (the SQL Editor is unaffected).
+
 After pickup, the order moves like this. Every step goes through a database function;
 nobody can change payment status directly.
 

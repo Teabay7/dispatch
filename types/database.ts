@@ -5,7 +5,53 @@ export type Database = {
   
   "public": {
           Tables: {
-            "admin_review_flags": {
+            "admin_audit_log": {
+                  Row: {
+                    "action": string,"admin_id": string,"at": string,"details": NonNullable<Json>,"id": number,"target_id": string | null,"target_type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"admin_id": string,"at"?: string,"details"?: NonNullable<Json>,"id"?: never,"target_id"?: string | null,"target_type": string
+                  }
+                  Update: {
+                    "action"?: string,"admin_id"?: string,"at"?: string,"details"?: NonNullable<Json>,"id"?: never,"target_id"?: string | null,"target_type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_audit_log_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_kyc_grants": {
+                  Row: {
+                    "admin_id": string,"expires_at": string,"id": number,"rider_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id": string,"expires_at": string,"id"?: never,"rider_id": string
+                  }
+                  Update: {
+                    "admin_id"?: string,"expires_at"?: string,"id"?: never,"rider_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_kyc_grants_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "admin_kyc_grants_rider_id_fkey"
+      columns: ["rider_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_review_flags": {
                   Row: {
                     "created_at": string,"id": string,"reason": string,"resolution_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"role": string,"user_id": string
                   }
@@ -20,6 +66,26 @@ export type Database = {
                     {
       foreignKeyName: "admin_review_flags_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_signin_attempts": {
+                  Row: {
+                    "admin_user_id": string | null,"at": string,"id": number,"ip_hash": string,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_user_id"?: string | null,"at"?: string,"id"?: never,"ip_hash": string,"kind": string
+                  }
+                  Update: {
+                    "admin_user_id"?: string | null,"at"?: string,"id"?: never,"ip_hash"?: string,"kind"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_signin_attempts_admin_user_id_fkey"
+      columns: ["admin_user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -612,6 +678,15 @@ isOneToOne: false
 "admin_confirm_payment":
 { Args: { "p_note": string,"p_order_id": string,"p_recorded_by": string }; Returns: undefined
                            },
+"admin_decision_applies":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"admin_has_kyc_grant":
+{ Args: { "p_folder": string }; Returns: boolean
+                           },
+"admin_identity":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "admin_mark_arrived_at_dropoff":
 { Args: { "p_note": string,"p_order_id": string,"p_recorded_by": string }; Returns: undefined
                            },
@@ -731,6 +806,114 @@ isOneToOne: false
 "customer_unsettled_order":
 { Args: { "p_customer_id": string }; Returns: {
               "order_id": string,"reason": string
+            }[]
+                           },
+"dash_approve_bank_account":
+{ Args: { "p_account_id": string,"p_note": string,"p_verified_name": string }; Returns: undefined
+                           },
+"dash_audited":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"dash_bank_account_rider":
+{ Args: { "p_account_id": string }; Returns: string
+                           },
+"dash_cancel_order":
+{ Args: { "p_on_behalf_of": string,"p_order_id": string,"p_reason": string }; Returns: undefined
+                           },
+"dash_commission_owed":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "balance_kobo": number,"cycle_id": string,"cycle_no": number,"cycle_status": string,"full_name": string,"plate_number": string,"reference_code": string,"rider_id": string,"trip_count": number,"trips_required": number
+            }[]
+                           },
+"dash_complete_delivery":
+{ Args: { "p_note": string,"p_order_id": string }; Returns: undefined
+                           },
+"dash_confirm_payment":
+{ Args: { "p_note": string,"p_order_id": string }; Returns: undefined
+                           },
+"dash_gate_key_ok":
+{ Args: { "p_key": string }; Returns: boolean
+                           },
+"dash_guard":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"dash_list_bank_accounts":
+{ Args: { "p_rider_id"?: string,"p_status"?: string }; Returns: {
+              "account_masked": string,"account_name": string,"bank_name": string,"created_at": string,"id": string,"kyc_name": string,"name_match": string,"reason": string,"recorded_by": string,"review_note": string,"reviewed_at": string,"rider_id": string,"rider_name": string,"status": string,"verified_name": string
+            }[]
+                           },
+"dash_mark_arrived_at_dropoff":
+{ Args: { "p_note": string,"p_order_id": string }; Returns: undefined
+                           },
+"dash_not_own_order":
+{ Args: { "p_order_id": string }; Returns: undefined
+                           },
+"dash_open_kyc_photos":
+{ Args: { "p_rider_id": string }; Returns: {
+              "id_photo_path": string,"selfie_path": string
+            }[]
+                           },
+"dash_open_payment_dispute":
+{ Args: { "p_details": string,"p_order_id": string,"p_raised_as": string,"p_reason": string }; Returns: string
+                           },
+"dash_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bank_accounts_pending": number,"delivered_unpaid": number,"disputes_open": number,"jobs_running_long": number,"orders_stuck_searching": number,"review_flags_open": number,"riders_awaiting_kyc": number,"riders_commission_due": number
+            }[]
+                           },
+"dash_record_commission_payment":
+{ Args: { "p_amount_kobo": number,"p_bank_reference": string,"p_note": string,"p_paid_at": string,"p_reference_code": string }; Returns: number
+                           },
+"dash_reject_bank_account":
+{ Args: { "p_account_id": string,"p_reason": string }; Returns: undefined
+                           },
+"dash_resolve_payment_dispute":
+{ Args: { "p_dispute_id": string,"p_found_false": boolean,"p_note": string,"p_outcome": string }; Returns: undefined
+                           },
+"dash_resolve_review_flag":
+{ Args: { "p_flag_id": string,"p_note": string }; Returns: undefined
+                           },
+"dash_reveal_bank_account":
+{ Args: { "p_account_id": string }; Returns: string
+                           },
+"dash_reverse_commission_entry":
+{ Args: { "p_entry_id": string,"p_reason": string }; Returns: number
+                           },
+"dash_review_kyc":
+{ Args: { "p_decision": string,"p_reason": string,"p_rider_id": string }; Returns: undefined
+                           },
+"dash_revoke_bank_account":
+{ Args: { "p_account_id": string,"p_reason": string }; Returns: undefined
+                           },
+"dash_save_service_area":
+{ Args: { "p_active": boolean,"p_center_lat": number,"p_center_lng": number,"p_id": string,"p_name": string,"p_radius_m": number }; Returns: string
+                           },
+"dash_set_company_payment_account":
+{ Args: { "p_account_name": string,"p_account_number": string,"p_bank_name": string }; Returns: undefined
+                           },
+"dash_settings_checks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "constraint_name": string,"definition": string
+            }[]
+                           },
+"dash_signin_admin_id":
+{ Args: { "p_phone": string }; Returns: string
+                           },
+"dash_signin_count":
+{ Args: { "p_admin": string,"p_ip_hash": string,"p_kind": string }; Returns: number
+                           },
+"dash_signin_failed":
+{ Args: { "p_gate_key": string,"p_ip_hash": string,"p_phone": string }; Returns: undefined
+                           },
+"dash_signin_gate":
+{ Args: { "p_gate_key": string,"p_ip_hash": string,"p_kind": string,"p_phone": string }; Returns: boolean
+                           },
+"dash_update_settings":
+{ Args: { "p_changes": Json }; Returns: undefined
+                           },
+"dash_whoami":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "admin_id": string,"admin_role_active": boolean,"authenticator_done": boolean,"display_name": string
             }[]
                            },
 "decline_offer":
@@ -863,6 +1046,9 @@ isOneToOne: false
 "order_ended_at":
 { Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: string
                            },
+"order_party":
+{ Args: { "p_order_id": string,"p_user": string }; Returns: boolean
+                           },
 "point_in_service_area":
 { Args: { "p_lat": number,"p_lng": number }; Returns: boolean
                            },
@@ -953,6 +1139,9 @@ isOneToOne: false
 "settle_commission_cycles":
 { Args: { "p_rider_id": string }; Returns: undefined
                            },
+"signed_in_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "start_dispatch":
 { Args: { "p_order_id": string }; Returns: string
                            },
@@ -970,6 +1159,9 @@ isOneToOne: false
                            },
 "withdraw_pending_offers":
 { Args: { "p_order_id": string }; Returns: undefined
+                           },
+"write_admin_audit":
+{ Args: { "p_action": string,"p_details": Json,"p_target_id": string,"p_target_type": string }; Returns: undefined
                            }
           }
           Enums: {

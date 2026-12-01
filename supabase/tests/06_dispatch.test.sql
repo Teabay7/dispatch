@@ -19,7 +19,7 @@ CREATE FUNCTION pg_temp.u(n integer) RETURNS uuid LANGUAGE sql AS
 $$ SELECT ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 
 CREATE FUNCTION pg_temp.claims(p uuid) RETURNS text LANGUAGE sql AS
-$$ SELECT set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true) $$;
+$$ SELECT set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 
 CREATE FUNCTION pg_temp.make_rider(p_n integer, p_name text, p_lat double precision, p_lng double precision,
                                    p_online boolean DEFAULT true)
