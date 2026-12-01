@@ -248,7 +248,7 @@ SELECT is(
 -- r1 (signed in): blocked while due
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -332,7 +332,7 @@ SELECT throws_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -358,7 +358,7 @@ SELECT is(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT lives_ok(
@@ -531,7 +531,7 @@ SELECT is(
 -- c1 (customer) and a1 (admin)
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000f003","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000f003","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT is(
@@ -547,7 +547,7 @@ SELECT throws_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000f004","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000f004","role":"authenticated","aal":"aal2"}', true);
 
 SELECT is(
   (SELECT count(DISTINCT rider_id) FROM public.commission_entries),
@@ -559,7 +559,7 @@ SELECT is(
 -- Company account: function-only access, every change logged
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated","aal":"aal2"}', true);
 
 SELECT is(
   (SELECT count(*) FROM public.company_payment_account),
@@ -607,7 +607,7 @@ SELECT throws_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000f001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT is(

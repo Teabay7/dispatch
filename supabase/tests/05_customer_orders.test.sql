@@ -206,7 +206,7 @@ UPDATE public.app_settings SET google_calls_per_day = 2000;
 -- Who may insert orders directly
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -272,7 +272,7 @@ SELECT lives_ok(
 -- c1: create from a quote
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 CREATE TEMP TABLE o1 (id uuid);
@@ -336,7 +336,7 @@ VALUES ('00000000-0000-0000-0000-00000000a101', 'A', 7.735, 4.436, 'B', 7.745, 4
 GRANT SELECT ON spare TO authenticated;
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -359,7 +359,7 @@ SELECT throws_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a102","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a102","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$SELECT public.create_order_from_quote((SELECT id FROM spare), 'Box', 'Ada Okafor', '2348031234567')$$,
@@ -369,7 +369,7 @@ SELECT throws_ok(
 
 -- Active-order limit (2): c1 has one active order.
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO o1 SELECT public.create_order_from_quote((SELECT id FROM spare), 'Phone charger', 'Bayo Ade', '2348031234568');
 
@@ -378,7 +378,7 @@ SELECT set_config('request.jwt.claims', '{}', true);
 CREATE TEMP TABLE spare2 AS SELECT * FROM pg_temp.quote('00000000-0000-0000-0000-00000000a101');
 GRANT SELECT ON spare2 TO authenticated;
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -407,7 +407,7 @@ SELECT lives_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a102","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a102","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$SELECT public.cancel_order((SELECT id FROM o1 LIMIT 1))$$,
@@ -426,7 +426,7 @@ GRANT SELECT ON o2 TO authenticated, service_role;
 UPDATE public.orders SET status = 'rider_requested' WHERE id = (SELECT id FROM o2);
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a103","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a103","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT is(
@@ -440,7 +440,7 @@ SELECT set_config('request.jwt.claims', '{}', true);
 UPDATE public.orders SET rider_id = '00000000-0000-0000-0000-00000000a103' WHERE id = (SELECT id FROM o2);
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a103","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a103","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT is(
@@ -472,7 +472,7 @@ SELECT set_config('request.jwt.claims', '{}', true);
 UPDATE public.orders SET status = 'accepted' WHERE id = (SELECT id FROM o2);
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a103","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a103","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT is(
@@ -483,7 +483,7 @@ SELECT is(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a105","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a105","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$SELECT * FROM public.get_order_contact_details((SELECT id FROM o2))$$,
@@ -530,7 +530,7 @@ SELECT lives_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok(
   $$SELECT public.cancel_order((SELECT id FROM o2))$$,
@@ -552,7 +552,7 @@ SELECT is(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a103","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a103","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -565,7 +565,7 @@ SELECT throws_ok(
 -- Who sees what
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a101","role":"authenticated","aal":"aal2"}', true);
 
 SELECT is(
   (SELECT count(*) FROM public.orders WHERE customer_id <> auth.uid())
@@ -581,7 +581,7 @@ SELECT is(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a102","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a102","role":"authenticated","aal":"aal2"}', true);
 
 SELECT is(
   (SELECT count(*) FROM public.orders WHERE customer_id = '00000000-0000-0000-0000-00000000a101')
@@ -609,7 +609,7 @@ SELECT throws_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000a104","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000a104","role":"authenticated","aal":"aal2"}', true);
 
 SELECT ok(
   (SELECT count(DISTINCT customer_id) FROM public.orders) = 2

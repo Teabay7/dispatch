@@ -70,7 +70,7 @@ SELECT is(
 -- r1: submits through the function only
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT throws_ok(
@@ -146,7 +146,7 @@ SELECT throws_ok(
 -- r2: isolation and duplicates
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c002","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c002","role":"authenticated","aal":"aal2"}', true);
 
 SELECT is(
   (SELECT count(*) FROM public.rider_bank_accounts
@@ -190,7 +190,7 @@ SELECT throws_ok(
 -- r3 (no KYC), s1 (suspended), c1 (customer only)
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c003","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c003","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$SELECT public.submit_rider_bank_account('Opay', '3333333333', 'Rider Three')$$,
@@ -199,7 +199,7 @@ SELECT throws_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c004","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c004","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$SELECT public.submit_rider_bank_account('Opay', '4444444444', 'Suspended Rider')$$,
@@ -208,7 +208,7 @@ SELECT throws_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c005","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c005","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$SELECT public.submit_rider_bank_account('Opay', '5555555555', 'Customer Only')$$,
@@ -216,22 +216,33 @@ SELECT throws_ok(
   'a customer without a rider role cannot add a bank account'
 );
 
+-- Looks up an account id as the server: since feature 10 admins read bank accounts only
+-- through the logged dashboard functions, not the table.
+RESET ROLE;
+CREATE FUNCTION pg_temp.acct(p_rider uuid, p_status text) RETURNS uuid LANGUAGE sql SECURITY DEFINER AS
+$$ SELECT id FROM public.rider_bank_accounts WHERE rider_id = p_rider AND status::text = p_status
+   ORDER BY created_at DESC LIMIT 1 $$;
+GRANT EXECUTE ON FUNCTION pg_temp.acct(uuid, text) TO authenticated;
+CREATE FUNCTION pg_temp.accounts() RETURNS SETOF public.rider_bank_accounts LANGUAGE sql SECURITY DEFINER AS
+$$ SELECT * FROM public.rider_bank_accounts $$;
+GRANT EXECUTE ON FUNCTION pg_temp.accounts() TO authenticated;
+SET LOCAL ROLE authenticated;
+
 -- ---------------------------------------------------------------------------
 -- a1: approve and reject
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c006","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c006","role":"authenticated","aal":"aal2"}', true);
 
 SELECT is(
   (SELECT count(*) FROM public.rider_bank_accounts),
-  3::bigint,
-  'an admin can see every bank account'
+  0::bigint,
+  'an admin reads bank accounts only through the logged dashboard functions, not the table (feature 10)'
 );
 
 SELECT throws_ok(
   $$SELECT public.approve_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'pending'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'pending'),
       'SOMEONE ELSE', 'Admin Ade')$$,
   'P0001', 'A name mismatch can only be approved with a review note',
   'approval needs a note when the name from the admin''s enquiry does not match'
@@ -239,8 +250,7 @@ SELECT throws_ok(
 
 SELECT throws_ok(
   $$SELECT public.approve_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'pending'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'pending'),
       'OKAFOR ADEBAYO', '  ')$$,
   'P0001', 'Enter who is recording this',
   'approval needs "recorded by"'
@@ -248,24 +258,22 @@ SELECT throws_ok(
 
 SELECT lives_ok(
   $$SELECT public.approve_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'pending'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'pending'),
       'OKAFOR ADEBAYO', 'Admin Ade')$$,
   'an admin can approve a matching account'
 );
 
 SELECT is(
   (SELECT status::text || ' ' || verified_name_match::text || ' ' || recorded_by || ' ' || reviewed_by::text
-     FROM public.rider_bank_accounts
+     FROM pg_temp.accounts()
     WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND bank_name = 'Moniepoint'),
-  'verified match Admin Ade 00000000-0000-0000-0000-00000000c006',
+  'verified match Admin (admin 0000) 00000000-0000-0000-0000-00000000c006', -- feature 10: "recorded by" comes from the admin's login
   'approval records the status, the enquiry match, who recorded it and the reviewer'
 );
 
 SELECT throws_ok(
   $$SELECT public.approve_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'verified'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'verified'),
       'OKAFOR ADEBAYO', 'Admin Ade')$$,
   'P0001', 'Only a pending bank account can be approved',
   'a verified account cannot be approved again'
@@ -273,8 +281,7 @@ SELECT throws_ok(
 
 SELECT throws_ok(
   $$SELECT public.reject_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c002' AND status = 'pending'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c002', 'pending'),
       '', 'Admin Ade')$$,
   'P0001', 'A rejection needs a reason the rider can act on',
   'a rejection needs a reason'
@@ -282,8 +289,7 @@ SELECT throws_ok(
 
 SELECT lives_ok(
   $$SELECT public.reject_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c002' AND status = 'pending'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c002', 'pending'),
       'The account name does not match your ID', 'Admin Ade')$$,
   'an admin can reject a pending account with a reason'
 );
@@ -293,17 +299,16 @@ SELECT set_config('request.jwt.claims', '{}', true);
 
 -- r2 submits an account in someone else's name: a mismatch.
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c002","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c002","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 SELECT public.submit_rider_bank_account('Kuda', '2222222222', 'Chidi Obi');
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c006","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c006","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$SELECT public.approve_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c002' AND status = 'pending'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c002', 'pending'),
       'CHIDI OBI', 'Admin Ade', '   ')$$,
   'P0001', 'A name mismatch can only be approved with a review note',
   'a mismatched account cannot be approved without a note'
@@ -311,8 +316,7 @@ SELECT throws_ok(
 
 SELECT lives_ok(
   $$SELECT public.approve_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c002' AND status = 'pending'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c002', 'pending'),
       'CHIDI OBI', 'Admin Ade', 'Account belongs to the rider''s brother; confirmed by phone')$$,
   'a mismatched account can be approved with a review note'
 );
@@ -347,7 +351,7 @@ SELECT throws_ok(
 -- Going online, changing account, revoking
 -- ---------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated","aal":"aal2"}', true);
 SET LOCAL ROLE authenticated;
 
 SELECT lives_ok(
@@ -367,15 +371,14 @@ SELECT lives_ok(
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c006","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c006","role":"authenticated","aal":"aal2"}', true);
 SELECT public.approve_rider_bank_account(
-  (SELECT id FROM public.rider_bank_accounts
-    WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'pending'),
+  pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'pending'),
   'ADEBAYO OKAFOR', 'Admin Ade', 'Rider phoned and confirmed the change');
 
 SELECT is(
   (SELECT array_agg(bank_name || ':' || status::text ORDER BY bank_name)
-     FROM public.rider_bank_accounts
+     FROM pg_temp.accounts()
     WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status <> 'withdrawn'),
   ARRAY['Moniepoint:replaced', 'Palmpay:verified'],
   'approving a new account replaces the old verified one'
@@ -389,8 +392,7 @@ SELECT is(
 
 SELECT throws_ok(
   $$SELECT public.revoke_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'replaced'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'replaced'),
       'Closed account', 'Admin Ade')$$,
   'P0001', 'Only a verified bank account can be revoked',
   'only a verified account can be revoked'
@@ -398,8 +400,7 @@ SELECT throws_ok(
 
 SELECT throws_ok(
   $$SELECT public.revoke_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'verified'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'verified'),
       '', 'Admin Ade')$$,
   'P0001', 'A revocation needs a reason',
   'a revocation needs a reason'
@@ -407,8 +408,7 @@ SELECT throws_ok(
 
 SELECT lives_ok(
   $$SELECT public.revoke_rider_bank_account(
-      (SELECT id FROM public.rider_bank_accounts
-        WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'verified'),
+      pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'verified'),
       'Customer reported payments not arriving', 'Admin Ade')$$,
   'an admin can revoke a verified account'
 );
@@ -416,14 +416,14 @@ SELECT lives_ok(
 SELECT is(
   (SELECT rd.is_online::text || ' ' || b.status::text || ' ' || b.revoked_recorded_by
      FROM public.rider_details rd
-     JOIN public.rider_bank_accounts b ON b.rider_id = rd.user_id AND b.bank_name = 'Palmpay'
+     JOIN pg_temp.accounts() b ON b.rider_id = rd.user_id AND b.bank_name = 'Palmpay'
     WHERE rd.user_id = '00000000-0000-0000-0000-00000000c001'),
-  'false revoked Admin Ade',
+  'false revoked Admin (admin 0000)', -- feature 10: "recorded by" comes from the admin's login
   'revoking takes the rider offline and records who revoked it'
 );
 
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated","aal":"aal2"}', true);
 
 SELECT throws_ok(
   $$UPDATE public.rider_details SET is_online = true WHERE user_id = auth.uid()$$,
@@ -433,13 +433,12 @@ SELECT throws_ok(
 
 SELECT public.submit_rider_bank_account('GTBank', '8888888888', 'Adebayo Okafor');
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c006","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c006","role":"authenticated","aal":"aal2"}', true);
 SELECT public.approve_rider_bank_account(
-  (SELECT id FROM public.rider_bank_accounts
-    WHERE rider_id = '00000000-0000-0000-0000-00000000c001' AND status = 'pending'),
+  pg_temp.acct('00000000-0000-0000-0000-00000000c001', 'pending'),
   'ADEBAYO OKAFOR', 'Admin Ade');
 SELECT set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated"}', true);
+  '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated","aal":"aal2"}', true);
 
 SELECT lives_ok(
   $$UPDATE public.rider_details SET is_online = true WHERE user_id = auth.uid()$$,
