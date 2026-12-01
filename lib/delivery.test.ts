@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  arrivalErrorMessage,
   customerPaymentView,
   disputeDetailsError,
   disputeLine,
@@ -106,4 +107,18 @@ test('server errors: known ones shown, anything else hidden', () => {
   assert.equal(friendlyDeliveryError('duplicate key value violates unique constraint'),
     'Something went wrong. Check your connection and try again.');
   assert.equal(friendlyDeliveryError(undefined), 'Something went wrong. Check your connection and try again.');
+});
+
+test('arrival refused while offline mid-job says to go online, not to turn on location', () => {
+  const noLocation = "We can't see your current location. Turn on location, keep the app open and try again";
+  assert.equal(arrivalErrorMessage(noLocation, false), "You're offline. Go back to home and tap Go online, then try again.");
+  // Online (location really missing) or unknown: the server's own message.
+  assert.equal(arrivalErrorMessage(noLocation, true), `${noLocation}.`);
+  assert.equal(arrivalErrorMessage(noLocation, null), `${noLocation}.`);
+  // Other refusals are unchanged, offline or not.
+  assert.equal(
+    arrivalErrorMessage('You are not at the drop-off yet. Move closer and try again', false),
+    'You are not at the drop-off yet. Move closer and try again.',
+  );
+  assert.match(arrivalErrorMessage('relation "x" does not exist', false), /Something went wrong/);
 });

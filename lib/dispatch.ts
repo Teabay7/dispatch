@@ -81,12 +81,32 @@ export type RiderLocation = {
 };
 
 /** "About 1.2 km from pickup · updated 2 min ago" (from drop-off after pickup). */
+/**
+ * A position older than this is no longer live: the rider's phone stopped sending.
+ * Matches the server's rider_stale_after_minutes default (5).
+ */
+export const LOCATION_STALE_MS = 5 * 60_000;
+
 export function riderLocationLine(location: RiderLocation, status: OrderStatus, now: number): string {
   const toDropoff = status === 'picked_up';
   const meters = toDropoff ? location.distance_to_dropoff_m : location.distance_to_pickup_m;
   const where = toDropoff ? 'drop-off' : 'pickup';
+  if (isLocationStale(location.updated_at, now)) {
+    const near = meters < 100 ? `at the ${where}` : `about ${formatDistance(meters)} from ${where}`;
+    return `Last seen at ${clockTime(location.updated_at)}, ${near}`;
+  }
   const distance = meters < 100 ? `At the ${where}` : `About ${formatDistance(meters)} from ${where}`;
   return `${distance} · ${updatedAgo(location.updated_at, now)}`;
+}
+
+export function isLocationStale(iso: string, now: number): boolean {
+  return now - Date.parse(iso) >= LOCATION_STALE_MS;
+}
+
+/** "14:05" in the phone's time zone. */
+export function clockTime(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 export function updatedAgo(iso: string, now: number): string {

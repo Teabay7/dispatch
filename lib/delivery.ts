@@ -145,6 +145,21 @@ const SAFE_MESSAGES = [
   "You can't report a payment problem on this order now",
 ];
 
+export const OFFLINE_ARRIVAL_MESSAGE = "You're offline. Go back to home and tap Go online, then try again.";
+
+const NO_LOCATION = "We can't see your current location";
+
+/**
+ * "I've arrived at the drop-off" was refused. If the server could not see the rider's
+ * location because the rider is offline (going offline deletes the position), say
+ * that, instead of telling them to turn on location. `riderOnline` is null when we
+ * could not check.
+ */
+export function arrivalErrorMessage(message: string | null | undefined, riderOnline: boolean | null): string {
+  if (riderOnline === false && message?.includes(NO_LOCATION)) return OFFLINE_ARRIVAL_MESSAGE;
+  return friendlyDeliveryError(message);
+}
+
 export function friendlyDeliveryError(message: string | null | undefined): string {
   if (message) {
     const known = SAFE_MESSAGES.find((m) => message.includes(m));

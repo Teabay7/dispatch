@@ -1,4 +1,5 @@
 import {
+  arrivalErrorMessage,
   friendlyDeliveryError,
   type DisputeReason,
   type DisputeSummary,
@@ -43,8 +44,19 @@ export type Receipt = {
 
 // --- Rider -----------------------------------------------------------------
 
-export function markArrivedAtDropoff(orderId: string) {
-  return call('mark_arrived_at_dropoff', { p_order_id: orderId });
+export async function markArrivedAtDropoff(orderId: string): Promise<Result<true>> {
+  const { error } = await supabase.rpc('mark_arrived_at_dropoff', { p_order_id: orderId });
+  if (!error) return { data: true, error: null };
+  return { data: null, error: arrivalErrorMessage(error.message, await riderIsOnline()) };
+}
+
+/** The signed-in rider's is_online from the server, or null if it can't be read. */
+async function riderIsOnline(): Promise<boolean | null> {
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth.session?.user.id;
+  if (!userId) return null;
+  const { data, error } = await supabase.from('rider_details').select('is_online').eq('user_id', userId).maybeSingle();
+  return error || !data ? null : data.is_online;
 }
 
 export function confirmPaymentReceived(orderId: string) {
