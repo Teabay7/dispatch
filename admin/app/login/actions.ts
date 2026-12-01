@@ -135,7 +135,7 @@ export async function startEnrol(): Promise<EnrolState> {
     if (f.factor_type === 'totp' && f.status === 'unverified') await supabase.auth.mfa.unenroll({ factorId: f.id });
   }
   const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Dispatch admin' });
-  if (error || !data) return { error: enrolErrorMessage(error?.code) };
+  if (error || !data) return { error: enrolErrorMessage(error?.code, error?.status) };
   return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
 }
 

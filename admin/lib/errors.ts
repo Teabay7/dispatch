@@ -45,7 +45,7 @@ export function friendlyError(message: string | null | undefined): string {
 }
 
 /** Why Supabase refused to start an authenticator set-up, in words an admin can act on. */
-export function enrolErrorMessage(code: string | null | undefined): string {
+export function enrolErrorMessage(code: string | null | undefined, status?: number | null): string {
   switch (code) {
     case 'mfa_totp_enroll_not_enabled':
       return 'Authenticator set-up is turned off in Supabase. In the Supabase dashboard, open Authentication → Multi-Factor (MFA), set "TOTP (App Authenticator)" to Enabled, save, then try again.';
@@ -55,7 +55,11 @@ export function enrolErrorMessage(code: string | null | undefined): string {
       return 'An unfinished set-up already exists. Reload this page and try again.';
     case 'mfa_verified_factor_exists':
       return 'An authenticator is already set up. Reload this page and enter its code.';
-    default:
-      return 'Could not start the set-up. Reload the page and try again.';
+    default: {
+      // Only a short code and the HTTP status: never Supabase's free-text message.
+      const safeCode = code && /^[a-z_]{1,60}$/.test(code) ? code : 'none';
+      const safeStatus = typeof status === 'number' && Number.isInteger(status) ? status : 'none';
+      return `Could not start the set-up (code: ${safeCode}, status: ${safeStatus}). Reload the page and try again.`;
+    }
   }
 }

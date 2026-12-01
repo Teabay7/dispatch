@@ -14,6 +14,9 @@ test('known database messages pass through; internal details never do', () => {
 test('authenticator set-up refusals say what to change, without internal details', () => {
   assert.match(enrolErrorMessage('mfa_totp_enroll_not_enabled'), /TOTP \(App Authenticator\)" to Enabled/);
   assert.match(enrolErrorMessage('too_many_enrolled_mfa_factors'), /unfinished authenticator set-ups/);
-  assert.match(enrolErrorMessage('something_else'), /Could not start the set-up/);
-  assert.match(enrolErrorMessage(undefined), /Could not start the set-up/);
+  assert.equal(enrolErrorMessage('something_else', 422),
+    'Could not start the set-up (code: something_else, status: 422). Reload the page and try again.');
+  assert.match(enrolErrorMessage(undefined), /code: none, status: none/);
+  // Anything that isn't a plain code is not shown.
+  assert.match(enrolErrorMessage('Bad <b>stuff</b> 0803 123 4567', 400), /code: none, status: 400/);
 });
