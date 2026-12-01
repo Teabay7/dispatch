@@ -2,7 +2,13 @@ import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native'
 
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
-import { locationAccessMessage, type AccessAction, type LocationAccess } from '@/lib/riderOnline';
+import {
+  locationAccessMessage,
+  type AccessAction,
+  type BatteryAdvice,
+  type LocationAccess,
+  type TrackingMode,
+} from '@/lib/riderOnline';
 import type { OnlinePhase } from '@/lib/useRiderOnline';
 
 type OnlineCardProps = {
@@ -14,6 +20,14 @@ type OnlineCardProps = {
   noFix: boolean;
   onToggle: (online: boolean) => void;
   onFixAccess: (action: AccessAction) => void;
+  /** How location is being shared while online. */
+  mode: TrackingMode | null;
+  /** Online, foreground only, although this build can share in the background. */
+  backgroundOff: boolean;
+  onShareInBackground: () => void;
+  onShowDisclosure: () => void;
+  battery: BatteryAdvice | null;
+  onOpenBatterySettings: () => void;
 };
 
 export function OnlineCard({
@@ -25,6 +39,12 @@ export function OnlineCard({
   noFix,
   onToggle,
   onFixAccess,
+  mode,
+  backgroundOff,
+  onShareInBackground,
+  onShowDisclosure,
+  battery,
+  onOpenBatterySettings,
 }: OnlineCardProps) {
   const online = phase === 'online';
   const busy = phase === 'loading' || phase === 'going_online' || phase === 'going_offline';
@@ -54,13 +74,35 @@ export function OnlineCard({
           <Text style={styles.body}>
             {lastSentAt ? `Sharing your location · last sent ${formatTime(lastSentAt)}` : 'Sharing your location…'}
           </Text>
-          <View style={styles.notice}>
-            <Text style={styles.noticeText}>
-              Keep Dispatch open while you are online. Delivery requests reach you only while the app is open on your
-              screen and you are online: there are no notifications yet. If you close it, lock your phone or switch apps,
-              Dispatch stops sharing your location and sets you offline after a few minutes.
+          {mode === 'background' ? (
+            <Text style={styles.muted}>
+              Sharing continues with your screen off or the app in the background. A Dispatch notification stays on your
+              phone while you are online, and new requests arrive as notifications.
             </Text>
-          </View>
+          ) : (
+            // Foreground only: this notice must stay visible (docs/rider-online-location.md).
+            <View style={styles.notice}>
+              <Text style={styles.noticeText}>
+                Keep Dispatch open while you are online. Right now Dispatch shares your location only while the app is
+                open on your screen. If you close it, lock your phone or switch apps, Dispatch stops sharing your location
+                and sets you offline after a few minutes.
+              </Text>
+              {backgroundOff ? (
+                <Button title="Share in background" variant="secondary" onPress={onShareInBackground} />
+              ) : null}
+            </View>
+          )}
+          {battery ? (
+            <View style={styles.battery}>
+              <Text style={styles.batteryText}>{battery.message}</Text>
+              {battery.tips.map((tip) => (
+                <Text key={tip} style={styles.tip}>
+                  • {tip}
+                </Text>
+              ))}
+              <Button title="Open battery settings" variant="secondary" onPress={onOpenBatterySettings} />
+            </View>
+          ) : null}
         </>
       ) : (
         <Text style={styles.body}>
@@ -85,6 +127,9 @@ export function OnlineCard({
         </View>
       ) : null}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <Text style={styles.link} accessibilityRole="link" onPress={onShowDisclosure}>
+        What location we share, and when
+      </Text>
     </View>
   );
 }
@@ -105,5 +150,10 @@ const styles = StyleSheet.create({
   noticeText: { fontSize: 14, color: '#713f12' },
   warning: { fontSize: 14, color: '#b45309' },
   help: { gap: spacing.sm },
+  muted: { fontSize: 14, color: colors.muted },
+  battery: { backgroundColor: '#fff7ed', borderRadius: 8, padding: spacing.sm, gap: spacing.xs },
+  batteryText: { fontSize: 14, color: '#9a3412' },
+  tip: { fontSize: 13, color: '#9a3412' },
+  link: { fontSize: 14, fontWeight: '600', color: colors.primary },
   errorText: { fontSize: 14, color: colors.danger },
 });

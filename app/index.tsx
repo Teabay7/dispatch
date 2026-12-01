@@ -9,6 +9,7 @@ import { CommissionCard } from '@/components/CommissionCard';
 import { CurrentJobCard } from '@/components/CurrentJobCard';
 import { OfferCard } from '@/components/OfferCard';
 import { KycStatusCard } from '@/components/KycStatusCard';
+import { LocationDisclosure } from '@/components/LocationDisclosure';
 import { OnlineCard } from '@/components/OnlineCard';
 import { OrderBlockBanner } from '@/components/OrderBlockBanner';
 import { RiderHistoryCard } from '@/components/RiderHistoryCard';
@@ -23,6 +24,7 @@ import { useRiderCommission } from '@/lib/useRiderCommission';
 import { acceptOffer, declineOffer } from '@/lib/dispatchApi';
 import { offerNotifications, signOutAndStopNotifications } from '@/lib/pushDevice';
 import { useOrderBlock } from '@/lib/useDelivery';
+import { useBatteryAdvice } from '@/lib/useBatteryAdvice';
 import { useActiveJob, useMyOffer } from '@/lib/useDispatch';
 import { useMyRiderRating } from '@/lib/useHistory';
 import { useActiveOrders } from '@/lib/useOrders';
@@ -68,6 +70,8 @@ export default function HomeScreen() {
     reloadCommissionAfterRefusal();
   }, [refresh, reloadKycAfterRefusal, reloadBankAfterRefusal, reloadCommissionAfterRefusal]);
   const online = useRiderOnline(canGoOnline, onAccessLost);
+  const battery = useBatteryAdvice(online.phase === 'online' && online.mode === 'background');
+  const [showDisclosureInfo, setShowDisclosureInfo] = useState(false);
   const activeJob = useActiveJob(kycState === 'approved');
   const riderRating = useMyRiderRating(kycState === 'approved');
   // Offers reach a rider only while the app is open and they are online (no push yet).
@@ -225,7 +229,15 @@ export default function HomeScreen() {
             noFix={online.noFix}
             onToggle={(value) => (value ? goOnlineAndOfferNotifications() : online.goOffline())}
             onFixAccess={online.fixAccess}
+            mode={online.mode}
+            backgroundOff={online.backgroundOff}
+            onShareInBackground={online.shareInBackground}
+            onShowDisclosure={() => setShowDisclosureInfo(true)}
+            battery={battery.advice}
+            onOpenBatterySettings={battery.openSettings}
           />
+          <LocationDisclosure visible={online.disclosureOpen} onAnswer={online.answerDisclosure} />
+          <LocationDisclosure visible={showDisclosureInfo} infoOnly onAnswer={() => setShowDisclosureInfo(false)} />
           <CommissionCard state={commission.state} company={commission.company} recentPayments={commission.recentPayments} />
           <BankAccountCard state={bank.state} onOpenForm={() => router.push('/rider-bank')} />
         </>

@@ -16,6 +16,7 @@ import {
   type PermissionState,
   type PushRole,
 } from '@/lib/push';
+import { stopBackgroundSharing } from '@/lib/backgroundLocation';
 import { supabase } from '@/lib/supabase';
 
 let lastRegisteredToken: string | null = null;
@@ -112,8 +113,9 @@ export async function offerNotifications(role: PushRole): Promise<void> {
   }
 }
 
-/** Sign-out: stop notifications to this phone, then end the session. */
+/** Sign-out: stop location sharing and notifications to this phone, then end the session. */
 export async function signOutAndStopNotifications(): Promise<void> {
+  await stopBackgroundSharing();
   const token = lastRegisteredToken;
   lastRegisteredToken = null;
   if (token) {
