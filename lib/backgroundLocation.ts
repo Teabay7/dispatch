@@ -70,6 +70,8 @@ function log(code: BgLogCode) {
 // --- The task ---------------------------------------------------------------------
 
 let lastSent: Sent | null = null;
+// One send at a time: positions can arrive from the task and the in-app watch together.
+let handling = false;
 
 type SessionCheck = { verdict: 'ok'; userId: string } | { verdict: 'retry' } | { verdict: 'stop_no_session' };
 
@@ -97,8 +99,21 @@ async function stopFromTask(reason: 'refused' | 'no_session') {
   emit({ type: 'stopped', reason });
 }
 
-/** Handles one batch of positions from Android. Exported for the task only. */
+/**
+ * Handles one batch of positions from the task or the in-app watch. A batch that
+ * arrives while another is being sent is dropped; the next position tries again.
+ */
 export async function handleBackgroundLocations(locations: Location.LocationObject[]): Promise<void> {
+  if (handling) return;
+  handling = true;
+  try {
+    await handleLocations(locations);
+  } finally {
+    handling = false;
+  }
+}
+
+async function handleLocations(locations: Location.LocationObject[]): Promise<void> {
   const latest = newestLocation(locations);
   if (!latest) return;
   const fix = {
@@ -147,6 +162,44 @@ if (TaskManager) {
   });
 }
 
+// --- In-app watch -----------------------------------------------------------------
+// The task path hands each position to the app through an Android scheduled job,
+// which some phones (Infinix/Tecno) hold back while the app is not on screen. While
+// the service runs (it keeps the app alive and allowed to use location), the app also
+// listens for positions directly. Both feed handleBackgroundLocations.
+
+let watch: Location.LocationSubscription | null = null;
+// Bumped on every start and stop, so a watch that finishes starting after a stop
+// (going offline straight after going online) is removed instead of kept.
+let watchGeneration = 0;
+
+async function startInAppWatch(): Promise<void> {
+  stopInAppWatch();
+  const generation = watchGeneration;
+  try {
+    const sub = await Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.Balanced,
+        timeInterval: BACKGROUND_UPDATES.timeIntervalMs,
+        distanceInterval: BACKGROUND_UPDATES.distanceIntervalM,
+      },
+      (location) => {
+        handleBackgroundLocations([location]).catch(() => log('task_error'));
+      },
+    );
+    if (generation !== watchGeneration) sub.remove();
+    else watch = sub;
+  } catch {
+    log('start_failed'); // the service and the task path still run
+  }
+}
+
+function stopInAppWatch() {
+  watchGeneration += 1;
+  watch?.remove();
+  watch = null;
+}
+
 // --- Start and stop ---------------------------------------------------------------
 
 /** The only reason the service may start. */
@@ -179,11 +232,14 @@ export async function startBackgroundSharingFromTap(trigger: StartTrigger): Prom
     log('start_failed');
     throw e;
   }
+  // Not awaited: the watch must never hold up or fail going online.
+  void startInAppWatch();
 }
 
 /** Stops the service if it runs. Safe to call any time (sign-out, going offline). */
 export async function stopBackgroundSharing(): Promise<void> {
   lastSent = null;
+  stopInAppWatch();
   if (!TaskManager) return;
   try {
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) {
