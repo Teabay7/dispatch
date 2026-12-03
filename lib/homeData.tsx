@@ -8,6 +8,7 @@ import { useRiderBankAccount } from '@/lib/useRiderBankAccount';
 import { useRiderCommission } from '@/lib/useRiderCommission';
 import { acceptOffer, declineOffer } from '@/lib/dispatchApi';
 import { offerNotifications, signOutAndStopNotifications } from '@/lib/pushDevice';
+import { onlineGate } from '@/lib/riderOnline';
 import { useOrderBlock } from '@/lib/useDelivery';
 import { useBatteryAdvice } from '@/lib/useBatteryAdvice';
 import { useActiveJob, useMyOffer } from '@/lib/useDispatch';
@@ -44,6 +45,14 @@ function useHomeDataState() {
   // on focus does not stop and restart tracking.
   const verifiedRider = kycState === 'approved' && bank.hasVerified;
   const canGoOnline = verifiedRider && commission.loaded && !commission.isDue;
+  // For location sharing: 'unknown' while status is still loading, so a cold start
+  // does not stop a running location service.
+  const gate = onlineGate({
+    riderRoleStatus: riderRole?.status ?? null,
+    kyc: { loaded: kyc.loaded, approved: kycState === 'approved' },
+    bank: { loaded: bank.loaded, verified: bank.hasVerified },
+    commission: { loaded: commission.loaded, due: commission.isDue },
+  });
   const reloadKycAfterRefusal = kyc.reload;
   const reloadBankAfterRefusal = bank.reload;
   const reloadCommissionAfterRefusal = commission.reload;
@@ -55,7 +64,7 @@ function useHomeDataState() {
     reloadBankAfterRefusal();
     reloadCommissionAfterRefusal();
   }, [refresh, reloadKycAfterRefusal, reloadBankAfterRefusal, reloadCommissionAfterRefusal]);
-  const online = useRiderOnline(canGoOnline, onAccessLost);
+  const online = useRiderOnline(gate, onAccessLost);
   const battery = useBatteryAdvice(online.phase === 'online' && online.mode === 'background');
   const [showDisclosureInfo, setShowDisclosureInfo] = useState(false);
   const activeJob = useActiveJob(kycState === 'approved');
