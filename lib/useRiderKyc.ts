@@ -25,6 +25,8 @@ export function useRiderKyc(enabled = true) {
   const { session } = useSession();
   const userId = session?.user.id ?? null;
   const [details, setDetails] = useState<RiderDetails | null>(null);
+  /** True once the row has loaded at least once (null details then means "not submitted"). */
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,6 +46,7 @@ export function useRiderKyc(enabled = true) {
       setError('We could not load your verification status. Check your connection and try again.');
     } else {
       setDetails(data);
+      setLoaded(true);
     }
     setLoading(false);
   }, [userId, enabled]);
@@ -52,5 +55,5 @@ export function useRiderKyc(enabled = true) {
     reload();
   }, [reload]);
 
-  return { details, loading, error, reload };
+  return { details, loaded, loading, error, reload };
 }

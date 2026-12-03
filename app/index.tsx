@@ -17,6 +17,7 @@ import { Screen } from '@/components/Screen';
 import { colors, spacing } from '@/constants/theme';
 import { kycCardState } from '@/lib/kyc';
 import { formatNigerianPhone } from '@/lib/phone';
+import { onlineGate } from '@/lib/riderOnline';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useRiderBankAccount } from '@/lib/useRiderBankAccount';
@@ -58,6 +59,14 @@ export default function HomeScreen() {
   // on focus does not stop and restart tracking.
   const verifiedRider = kycState === 'approved' && bank.hasVerified;
   const canGoOnline = verifiedRider && commission.loaded && !commission.isDue;
+  // For location sharing: 'unknown' while status is still loading, so a cold start
+  // does not stop a running location service.
+  const gate = onlineGate({
+    riderRoleStatus: riderRole?.status ?? null,
+    kyc: { loaded: kyc.loaded, approved: kycState === 'approved' },
+    bank: { loaded: bank.loaded, verified: bank.hasVerified },
+    commission: { loaded: commission.loaded, due: commission.isDue },
+  });
   const reloadKycAfterRefusal = kyc.reload;
   const reloadBankAfterRefusal = bank.reload;
   const reloadCommissionAfterRefusal = commission.reload;
@@ -69,7 +78,7 @@ export default function HomeScreen() {
     reloadBankAfterRefusal();
     reloadCommissionAfterRefusal();
   }, [refresh, reloadKycAfterRefusal, reloadBankAfterRefusal, reloadCommissionAfterRefusal]);
-  const online = useRiderOnline(canGoOnline, onAccessLost);
+  const online = useRiderOnline(gate, onAccessLost);
   const battery = useBatteryAdvice(online.phase === 'online' && online.mode === 'background');
   const [showDisclosureInfo, setShowDisclosureInfo] = useState(false);
   const activeJob = useActiveJob(kycState === 'approved');

@@ -25,6 +25,7 @@ import {
   type AccessAction,
   type Fix,
   type LocationAccess,
+  type OnlineGate,
   type PermissionInput,
   type Sent,
 } from '@/lib/riderOnline';
@@ -75,12 +76,17 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  *   app was reopened and the service had been stopped): the app sends while it is open.
  *   The server sets the rider offline once they go stale.
  *
+ * `gate` says whether the rider may be online (see `onlineGate`). On 'unknown' (status
+ * still loading after a cold start, or a load failed) the hook waits and leaves a running
+ * location service alone; it stops the service only on 'not_allowed' or sign-out.
+ *
  * `onAccessLost` runs when the server refuses (suspended, rejected, set offline),
  * so the caller can reload roles and KYC status.
  */
-export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
+export function useRiderOnline(gate: OnlineGate, onAccessLost: () => void) {
   const { session } = useSession();
   const userId = session?.user.id ?? null;
+  const enabled = gate === 'allowed';
 
   const [phase, setPhase] = useState<OnlinePhase>('loading');
   const [access, setAccess] = useState<Exclude<LocationAccess, 'ready'> | null>(null);
@@ -453,7 +459,13 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
   // Initial state from the server. If the server says online (e.g. the app was
   // restarted), resume sending only if location is still usable; otherwise go offline.
   useEffect(() => {
-    if (!enabled || !userId) {
+    if (userId && gate === 'unknown') {
+      // Still loading (or a load failed): wait. Never stop the service here, or a
+      // cold start would drop a background rider to foreground-only sharing.
+      setPhase('loading');
+      return;
+    }
+    if (gate === 'not_allowed' || !userId) {
       stopTracking();
       stopBackgroundSharing(); // no longer allowed online (or signed out): stop the service
       setMode(null);
@@ -478,7 +490,7 @@ export function useRiderOnline(enabled: boolean, onAccessLost: () => void) {
     };
     // goOnline is intentionally not a dependency: run once per rider/enabled change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, userId, loadServerState, stopTracking]);
+  }, [gate, userId, loadServerState, stopTracking]);
 
   // Foreground only: pause the heartbeat in the background (so we never claim
   // freshness without a live app), and re-check the server when coming back.

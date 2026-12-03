@@ -7,6 +7,8 @@ import {
   isAccessRefused,
   locationAccessMessage,
   mapLocationAccess,
+  onlineGate,
+  type OnlineGateInput,
   SEND_RULES,
   shouldRequestPermission,
   shouldSendHeartbeat,
@@ -122,4 +124,48 @@ test('friendlyOnlineError: toggle refused, sending refused, network', () => {
   );
   assert.match(friendlyOnlineError({ code: '42501', message: 'denied' }), /You are offline/);
   assert.match(friendlyOnlineError({ message: 'TypeError: Network request failed' }), /could not reach/);
+});
+
+// --- Who may be online (cold start must not stop the location service) -------------
+
+const READY: OnlineGateInput = {
+  riderRoleStatus: 'active',
+  kyc: { loaded: true, approved: true },
+  bank: { loaded: true, verified: true },
+  commission: { loaded: true, due: false },
+};
+
+test('onlineGate: everything loaded and fine is allowed', () => {
+  assert.equal(onlineGate(READY), 'allowed');
+});
+
+test('onlineGate: a cold start with nothing loaded yet is unknown, not "not allowed"', () => {
+  assert.equal(
+    onlineGate({
+      riderRoleStatus: 'active',
+      kyc: { loaded: false, approved: false },
+      bank: { loaded: false, verified: false },
+      commission: { loaded: false, due: false },
+    }),
+    'unknown',
+  );
+});
+
+test('onlineGate: each part still loading (or failed to load) keeps it unknown', () => {
+  assert.equal(onlineGate({ ...READY, kyc: { loaded: false, approved: false } }), 'unknown');
+  assert.equal(onlineGate({ ...READY, bank: { loaded: false, verified: false } }), 'unknown');
+  assert.equal(onlineGate({ ...READY, commission: { loaded: false, due: false } }), 'unknown');
+});
+
+test('onlineGate: any loaded blocker is not allowed, even while the rest is loading', () => {
+  const loading = {
+    kyc: { loaded: false, approved: false },
+    bank: { loaded: false, verified: false },
+    commission: { loaded: false, due: false },
+  };
+  assert.equal(onlineGate({ ...READY, riderRoleStatus: null }), 'not_allowed');
+  assert.equal(onlineGate({ ...READY, ...loading, riderRoleStatus: 'suspended' }), 'not_allowed');
+  assert.equal(onlineGate({ ...READY, ...loading, kyc: { loaded: true, approved: false } }), 'not_allowed');
+  assert.equal(onlineGate({ ...READY, ...loading, bank: { loaded: true, verified: false } }), 'not_allowed');
+  assert.equal(onlineGate({ ...READY, ...loading, commission: { loaded: true, due: true } }), 'not_allowed');
 });

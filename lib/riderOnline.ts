@@ -296,3 +296,33 @@ export function batteryAdvice(input: {
   const tips = brand ? brand.tips : ['Settings → Apps → Dispatch → Battery → Unrestricted.'];
   return { show: true, message, tips };
 }
+
+// --- Who may be online ------------------------------------------------------------
+
+/**
+ * Whether this rider may be online, as far as the app knows.
+ * - 'allowed': everything has loaded and nothing blocks them.
+ * - 'not_allowed': something that has loaded rules them out.
+ * - 'unknown': still loading (cold start) or a load failed. The app must not stop a
+ *   running location service on 'unknown'; the server stays the source of truth.
+ */
+export type OnlineGate = 'unknown' | 'allowed' | 'not_allowed';
+
+export type OnlineGateInput = {
+  /** The rider role's status, or null when the user has no rider role. */
+  riderRoleStatus: string | null;
+  kyc: { loaded: boolean; approved: boolean };
+  bank: { loaded: boolean; verified: boolean };
+  commission: { loaded: boolean; due: boolean };
+};
+
+export function onlineGate(input: OnlineGateInput): OnlineGate {
+  const { riderRoleStatus, kyc, bank, commission } = input;
+  if (riderRoleStatus !== 'active') return 'not_allowed';
+  // Any blocker that has loaded is enough, even while the rest is still loading.
+  if (kyc.loaded && !kyc.approved) return 'not_allowed';
+  if (bank.loaded && !bank.verified) return 'not_allowed';
+  if (commission.loaded && commission.due) return 'not_allowed';
+  if (!kyc.loaded || !bank.loaded || !commission.loaded) return 'unknown';
+  return 'allowed';
+}
