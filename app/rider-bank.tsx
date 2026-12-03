@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { BankPicker } from '@/components/BankPicker';
 import { Button } from '@/components/Button';
@@ -21,6 +21,7 @@ import {
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useRiderBankAccount } from '@/lib/useRiderBankAccount';
+import { Text } from '@/components/ui/Text';
 
 function goHome() {
   if (router.canGoBack()) router.back();
@@ -139,7 +140,7 @@ export default function RiderBankScreen() {
 const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, color: colors.muted },
-  notice: { backgroundColor: '#fef9c3', borderRadius: 8, padding: spacing.sm },
-  noticeText: { fontSize: 14, color: '#713f12' },
+  notice: { backgroundColor: colors.warnTint, borderRadius: 8, padding: spacing.sm },
+  noticeText: { fontSize: 14, color: colors.warn },
   error: { color: colors.danger, fontSize: 14 },
 });

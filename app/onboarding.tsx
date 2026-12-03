@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { RoleOption } from '@/components/RoleOption';
@@ -10,6 +10,7 @@ import { colors } from '@/constants/theme';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { AppRole } from '@/types';
+import { Text } from '@/components/ui/Text';
 
 type SelectableRole = Extract<AppRole, 'customer' | 'rider'>;
 

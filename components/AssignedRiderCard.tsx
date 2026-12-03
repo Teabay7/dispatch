@@ -1,9 +1,10 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/constants/theme';
 import { mapsUrl, riderLocationLine } from '@/lib/dispatch';
 import type { AssignedRiderLocation, OrderRider } from '@/lib/dispatchApi';
 import type { OrderStatus } from '@/lib/orders';
+import { Text } from '@/components/ui/Text';
 
 type AssignedRiderCardProps = {
   rider: OrderRider;
@@ -57,7 +58,7 @@ const styles = StyleSheet.create({
   muted: { fontSize: 13, color: colors.muted },
   location: { gap: 2, marginTop: spacing.xs },
   link: { fontSize: 15, fontWeight: '600', color: colors.primary },
-  bank: { backgroundColor: '#fef9c3', borderRadius: 8, padding: spacing.sm, gap: 2, marginTop: spacing.sm },
-  bankTitle: { fontSize: 15, fontWeight: '700', color: '#713f12' },
+  bank: { backgroundColor: colors.warnTint, borderRadius: 8, padding: spacing.sm, gap: 2, marginTop: spacing.sm },
+  bankTitle: { fontSize: 15, fontWeight: '700', color: colors.warn },
   accountNumber: { fontSize: 22, fontWeight: '700', color: colors.text, letterSpacing: 1 },
 });

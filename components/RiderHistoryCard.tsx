@@ -1,13 +1,15 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
 import { ratingSummaryText, stars } from '@/lib/history';
 import type { RiderRatingSummary } from '@/lib/ratingsApi';
+import { Text } from '@/components/ui/Text';
 
 type RiderHistoryCardProps = {
   summary: RiderRatingSummary | null;
-  onOpenJobs: () => void;
+  /** Shows a "Your jobs" button; left out where the list is already on screen. */
+  onOpenJobs?: () => void;
 };
 
 /** The rider's own rating (average from 3 ratings) and a way into their past jobs. */
@@ -19,7 +21,7 @@ export function RiderHistoryCard({ summary, onOpenJobs }: RiderHistoryCardProps)
         <Text style={styles.stars}>{stars(summary.average)}</Text>
       ) : null}
       {summary ? <Text style={styles.body}>{ratingSummaryText(summary.average, summary.rating_count)}</Text> : null}
-      <Button title="Your jobs" variant="secondary" onPress={onOpenJobs} />
+      {onOpenJobs ? <Button title="Your jobs" variant="secondary" onPress={onOpenJobs} /> : null}
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
@@ -7,6 +7,7 @@ import { colors, spacing } from '@/constants/theme';
 import { KYC_BUCKET } from '@/lib/kyc';
 import { supabase } from '@/lib/supabase';
 import type { PhotoSource, PhotoState } from '@/lib/useKycPhoto';
+import { Text } from '@/components/ui/Text';
 
 // Signed URLs for previews of already-submitted photos expire quickly.
 const PREVIEW_URL_SECONDS = 60;

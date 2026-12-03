@@ -1,15 +1,18 @@
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
+import { Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import 'react-native-reanimated';
 
 // Defines the background location task when the app (or its background service) starts.
 import '@/lib/backgroundLocation';
 
 import { Button } from '@/components/Button';
-import { colors, spacing } from '@/constants/theme';
+import { Text } from '@/components/ui/Text';
+import { colors, spacing, type } from '@/constants/theme';
 import { SessionProvider, useSession } from '@/lib/session';
 import { signOutAndStopNotifications } from '@/lib/pushDevice';
 import { usePushNotifications } from '@/lib/usePushNotifications';
@@ -24,7 +27,12 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    // The brand faces: Bricolage Grotesque for display, Manrope for everything else.
+    // Bundled with the app, so they work offline after install.
+    BricolageGrotesque_700Bold,
+    Manrope_500Medium,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
   });
 
   useEffect(() => {
@@ -64,7 +72,7 @@ function RootNavigator() {
   const start = !signedIn ? '/sign-in' : !isOnboarded ? '/onboarding' : '/';
 
   return (
-    <Stack>
+    <Stack screenOptions={stackOptions}>
       <Stack.Protected guard={!signedIn} redirectTo={start}>
         <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
         <Stack.Screen name="verify" options={{ title: 'Enter code' }} />
@@ -75,7 +83,7 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn && isOnboarded} redirectTo={start}>
-        <Stack.Screen name="index" options={{ title: 'Dispatch' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn} redirectTo={start}>
@@ -99,6 +107,15 @@ function AccountLoadError({ message, onRetry }: { message: string; onRetry: () =
     </View>
   );
 }
+
+// Pushed screens (order, job, forms): ground header, display-face title, no hairline.
+const stackOptions = {
+  headerStyle: { backgroundColor: colors.ground },
+  headerShadowVisible: false,
+  headerTintColor: colors.ink,
+  headerTitleStyle: { fontFamily: type.title2.fontFamily, fontSize: 20, color: colors.ink },
+  contentStyle: { backgroundColor: colors.ground },
+};
 
 const styles = StyleSheet.create({
   errorContainer: {
