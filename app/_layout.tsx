@@ -11,8 +11,11 @@ import 'react-native-reanimated';
 import '@/lib/backgroundLocation';
 
 import { Button } from '@/components/Button';
+import { OfferBanner } from '@/components/OfferBanner';
 import { Text } from '@/components/ui/Text';
 import { colors, spacing, type } from '@/constants/theme';
+import { HomeDataProvider } from '@/lib/homeData';
+import { ModeProvider } from '@/lib/mode';
 import { SessionProvider, useSession } from '@/lib/session';
 import { signOutAndStopNotifications } from '@/lib/pushDevice';
 import { usePushNotifications } from '@/lib/usePushNotifications';
@@ -71,30 +74,39 @@ function RootNavigator() {
   // sent to the right starting screen for where they are in sign-up.
   const start = !signedIn ? '/sign-in' : !isOnboarded ? '/onboarding' : '/';
 
+  // The providers sit around the whole stack: rider sharing and offers keep
+  // running on every screen, and the offer banner floats over all of them.
   return (
-    <Stack screenOptions={stackOptions}>
-      <Stack.Protected guard={!signedIn} redirectTo={start}>
-        <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
-        <Stack.Screen name="verify" options={{ title: 'Enter code' }} />
-      </Stack.Protected>
+    <ModeProvider>
+      <HomeDataProvider>
+        <View style={styles.fill}>
+          <Stack screenOptions={stackOptions}>
+            <Stack.Protected guard={!signedIn} redirectTo={start}>
+              <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+              <Stack.Screen name="verify" options={{ title: 'Enter code' }} />
+            </Stack.Protected>
 
-      <Stack.Protected guard={signedIn && !isOnboarded} redirectTo={start}>
-        <Stack.Screen name="onboarding" options={{ title: 'About you' }} />
-      </Stack.Protected>
+            <Stack.Protected guard={signedIn && !isOnboarded} redirectTo={start}>
+              <Stack.Screen name="onboarding" options={{ title: 'About you' }} />
+            </Stack.Protected>
 
-      <Stack.Protected guard={signedIn && isOnboarded} redirectTo={start}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
-      </Stack.Protected>
+            <Stack.Protected guard={signedIn && isOnboarded} redirectTo={start}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
+            </Stack.Protected>
 
-      <Stack.Protected guard={signedIn} redirectTo={start}>
-        <Stack.Screen name="rider-kyc" options={{ title: 'Rider verification' }} />
-        <Stack.Screen name="rider-bank" options={{ title: 'Bank account' }} />
-        <Stack.Screen name="order/new" options={{ title: 'New delivery' }} />
-        <Stack.Screen name="order/[id]" options={{ title: 'Your delivery' }} />
-        <Stack.Screen name="job/[id]" options={{ title: 'Your job' }} />
-        <Stack.Screen name="history" options={{ title: 'History' }} />
-      </Stack.Protected>
-    </Stack>
+            <Stack.Protected guard={signedIn} redirectTo={start}>
+              <Stack.Screen name="rider-kyc" options={{ title: 'Rider verification' }} />
+              <Stack.Screen name="rider-bank" options={{ title: 'Bank account' }} />
+              <Stack.Screen name="order/new" options={{ title: 'New delivery' }} />
+              <Stack.Screen name="order/[id]" options={{ title: 'Your delivery' }} />
+              <Stack.Screen name="job/[id]" options={{ title: 'Your job' }} />
+              <Stack.Screen name="history" options={{ title: 'History' }} />
+            </Stack.Protected>
+          </Stack>
+          <OfferBanner signedIn={signedIn && isOnboarded} />
+        </View>
+      </HomeDataProvider>
+    </ModeProvider>
   );
 }
 
@@ -118,6 +130,7 @@ const stackOptions = {
 };
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   errorContainer: {
     flex: 1,
     justifyContent: 'center',

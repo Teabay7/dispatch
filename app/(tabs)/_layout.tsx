@@ -5,18 +5,15 @@ import { StyleSheet, View } from 'react-native';
 import { Dash } from '@/components/ui/Dash';
 import { Icon } from '@/components/ui/Icon';
 import { colors, fonts, type } from '@/constants/theme';
-import { HomeDataProvider } from '@/lib/homeData';
-import { ModeProvider, useMode } from '@/lib/mode';
+import { useMode } from '@/lib/mode';
 
-/** Signed-in shell. The providers sit above the tabs so rider sharing and offers survive tab changes. */
+/**
+ * Signed-in shell. ModeProvider and HomeDataProvider sit in the root layout, so
+ * rider sharing and offers survive tab changes and the offer banner can show on
+ * any screen.
+ */
 export default function TabsLayout() {
-  return (
-    <ModeProvider>
-      <HomeDataProvider>
-        <ModeTabs />
-      </HomeDataProvider>
-    </ModeProvider>
-  );
+  return <ModeTabs />;
 }
 
 function tabIcon(glyph: LucideIcon) {
