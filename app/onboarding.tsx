@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
+import { Bike, Package, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AuthBand } from '@/components/AuthBand';
 import { Button } from '@/components/Button';
 import { RoleOption } from '@/components/RoleOption';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors } from '@/constants/theme';
+import { brand } from '@/constants/brand';
+import { colors, spacing } from '@/constants/theme';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { AppRole } from '@/types';
@@ -43,7 +46,7 @@ export default function ProfileScreen() {
       return;
     }
     if (selected.size === 0) {
-      setFormError('Choose at least one way to use Dispatch.');
+      setFormError(`Choose at least one way to use ${brand.name}.`);
       return;
     }
     const userId = session?.user.id;
@@ -81,10 +84,12 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen>
-      <Text style={styles.title}>Tell us about you</Text>
+    <Screen
+      band={<AuthBand title="Tell us about you" subtitle="Two quick questions and you're in." />}
+    >
       <TextField
         label="Full name"
+        icon={UserRound}
         value={fullName}
         onChangeText={(text) => {
           setFullName(text);
@@ -96,17 +101,24 @@ export default function ProfileScreen() {
         textContentType="name"
         error={nameError}
       />
-      <Text style={styles.label}>How will you use Dispatch? You can choose both.</Text>
+      <View style={styles.question}>
+        <Text style={styles.label}>How will you use {brand.name}?</Text>
+        <Text variant="body" style={styles.muted}>
+          You can choose both.
+        </Text>
+      </View>
       <RoleOption
         title="Send packages"
         description="Order deliveries as a customer."
+        icon={Package}
         selected={selected.has('customer')}
         locked={existingRoles.has('customer')}
         onToggle={() => toggle('customer')}
       />
       <RoleOption
         title="Deliver and earn"
-        description="Ride with Dispatch. An admin approves every rider before they can go online."
+        description={`Ride with ${brand.name}. An admin approves every rider before they can go online.`}
+        icon={Bike}
         selected={selected.has('rider')}
         locked={existingRoles.has('rider')}
         onToggle={() => toggle('rider')}
@@ -118,7 +130,8 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text },
-  error: { color: colors.danger, fontSize: 14 },
+  question: { gap: spacing.s1, paddingTop: spacing.s2 },
+  label: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: colors.ink },
+  muted: { color: colors.inkMuted },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
 });

@@ -1,11 +1,13 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AuthBand } from '@/components/AuthBand';
 import { Button } from '@/components/Button';
+import { OtpField } from '@/components/OtpField';
 import { Screen } from '@/components/Screen';
-import { TextField } from '@/components/TextField';
-import { colors } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
+import { OTP_LENGTH } from '@/lib/otp';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { formatNigerianPhone, normalizeNigerianPhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
@@ -36,7 +38,7 @@ export default function VerifyScreen() {
   }
 
   async function verify(token: string) {
-    if (token.length !== 6 || verifying || !phone) return;
+    if (token.length !== OTP_LENGTH || verifying || !phone) return;
     setError(null);
     setInfo(null);
     setVerifying(true);
@@ -65,41 +67,46 @@ export default function VerifyScreen() {
   }
 
   return (
-    <Screen>
-      <Text style={styles.title}>Enter your code</Text>
-      <Text style={styles.subtitle}>We sent a 6-digit code to {formatNigerianPhone(phone)}.</Text>
-      <TextField
-        label="Code"
+    <Screen
+      band={
+        <AuthBand
+          title="Enter your code"
+          subtitle={`We sent a 6-digit code to ${formatNigerianPhone(phone)}.`}
+        />
+      }
+    >
+      <View style={styles.numberRow}>
+        <Text variant="body" style={styles.muted}>
+          Wrong number?
+        </Text>
+        <Button title="Change number" variant="ghost" onPress={() => router.back()} />
+      </View>
+      <OtpField
         value={code}
-        onChangeText={(text) => {
-          const digits = text.replace(/\D/g, '').slice(0, 6);
+        onChange={(digits) => {
           setCode(digits);
-          if (digits.length === 6) verify(digits);
+          if (digits.length === OTP_LENGTH) verify(digits);
         }}
-        placeholder="123456"
-        keyboardType="number-pad"
-        autoComplete="sms-otp"
-        textContentType="oneTimeCode"
-        maxLength={6}
-        autoFocus
         error={error}
+        disabled={verifying}
+        autoFocus
       />
       {info ? <Text style={styles.info}>{info}</Text> : null}
-      <Button title="Verify" onPress={() => verify(code)} loading={verifying} disabled={code.length !== 6} />
-      <Button
-        title={secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
-        variant="secondary"
-        onPress={resend}
-        loading={resending}
-        disabled={secondsLeft > 0}
-      />
-      <Button title="Change number" variant="secondary" onPress={() => router.back()} />
+      <Button title="Verify" onPress={() => verify(code)} loading={verifying} disabled={code.length !== OTP_LENGTH} />
+      {secondsLeft > 0 ? (
+        <Text variant="body" style={[styles.muted, styles.center]}>
+          You can resend the code in {secondsLeft}s
+        </Text>
+      ) : (
+        <Button title="Resend code" variant="ghost" onPress={resend} loading={resending} />
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 16, color: colors.muted },
-  info: { fontSize: 14, color: colors.success },
+  numberRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.s2 },
+  muted: { color: colors.inkMuted },
+  center: { textAlign: 'center' },
+  info: { fontSize: 14, lineHeight: 20, color: colors.success },
 });

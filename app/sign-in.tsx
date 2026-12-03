@@ -1,11 +1,14 @@
 import { router } from 'expo-router';
+import { Phone } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AuthBand } from '@/components/AuthBand';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors } from '@/constants/theme';
+import { brand } from '@/constants/brand';
+import { colors, spacing } from '@/constants/theme';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { normalizeNigerianPhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
@@ -36,11 +39,18 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen>
-      <Text style={styles.title}>Welcome to Dispatch</Text>
-      <Text style={styles.subtitle}>Enter your phone number. We will text you a 6-digit code.</Text>
+    <Screen band={<AuthBand title={`Welcome to ${brand.name}`} subtitle={brand.tagline} />}>
+      <View style={styles.intro}>
+        <Text variant="title2" style={styles.heading}>
+          Sign in or create an account
+        </Text>
+        <Text variant="body" style={styles.muted}>
+          Enter your phone number. We will text you a 6-digit code.
+        </Text>
+      </View>
       <TextField
         label="Phone number"
+        icon={Phone}
         value={input}
         onChangeText={(text) => {
           setInput(text);
@@ -55,11 +65,15 @@ export default function SignInScreen() {
         error={error}
       />
       <Button title="Send code" onPress={sendCode} loading={sending} disabled={!input.trim()} />
+      <Text variant="caption" style={styles.muted}>
+        One phone number is one account. You can send packages, deliver, or both.
+      </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 16, color: colors.muted },
+  intro: { gap: spacing.s1, paddingTop: spacing.s2 },
+  heading: { color: colors.ink },
+  muted: { color: colors.inkMuted },
 });
