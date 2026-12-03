@@ -20,10 +20,11 @@ import { useRiderOnline } from '@/lib/useRiderOnline';
  * Everything the signed-in home tabs share: the customer's active orders and
  * the rider's KYC, bank, commission, online sharing and offers.
  *
- * It lives above the tabs (mounted once in app/(tabs)/_layout.tsx) so going
- * online, location sharing and offer polling keep running while the person
- * moves between tabs or switches between Customer and Rider. The logic is
- * moved unchanged from the old single home screen (app/index.tsx).
+ * It lives above every screen (mounted once in app/_layout.tsx, around the
+ * stack) so going online, location sharing and offer polling keep running while
+ * the person moves between tabs or screens or switches between Customer and
+ * Rider, and the offer banner can show anywhere. The logic is moved unchanged
+ * from the old single home screen (app/index.tsx).
  */
 function useHomeDataState() {
   const { session, roles, refresh } = useSession();
