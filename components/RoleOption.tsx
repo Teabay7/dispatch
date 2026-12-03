@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/constants/theme';
+import { Text } from '@/components/ui/Text';
 
 type RoleOptionProps = {
   title: string;
@@ -41,7 +42,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
   },
-  cardSelected: { borderColor: colors.primary, backgroundColor: '#f0fdfa' },
+  cardSelected: { borderColor: colors.primary, backgroundColor: colors.adireTint },
   box: {
     width: 24,
     height: 24,

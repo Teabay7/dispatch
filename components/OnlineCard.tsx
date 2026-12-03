@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { colors, spacing } from '@/constants/theme';
@@ -10,6 +10,7 @@ import {
   type TrackingMode,
 } from '@/lib/riderOnline';
 import type { OnlinePhase } from '@/lib/useRiderOnline';
+import { Text } from '@/components/ui/Text';
 
 type OnlineCardProps = {
   phase: OnlinePhase;
@@ -146,14 +147,14 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, color: colors.text },
-  notice: { backgroundColor: '#fef9c3', borderRadius: 8, padding: spacing.sm },
-  noticeText: { fontSize: 14, color: '#713f12' },
-  warning: { fontSize: 14, color: '#b45309' },
+  notice: { backgroundColor: colors.warnTint, borderRadius: 8, padding: spacing.sm },
+  noticeText: { fontSize: 14, color: colors.warn },
+  warning: { fontSize: 14, color: colors.warn },
   help: { gap: spacing.sm },
   muted: { fontSize: 14, color: colors.muted },
-  battery: { backgroundColor: '#fff7ed', borderRadius: 8, padding: spacing.sm, gap: spacing.xs },
-  batteryText: { fontSize: 14, color: '#9a3412' },
-  tip: { fontSize: 13, color: '#9a3412' },
+  battery: { backgroundColor: colors.warnTint, borderRadius: 8, padding: spacing.sm, gap: spacing.xs },
+  batteryText: { fontSize: 14, color: colors.warn },
+  tip: { fontSize: 13, color: colors.warn },
   link: { fontSize: 14, fontWeight: '600', color: colors.primary },
   errorText: { fontSize: 14, color: colors.danger },
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
@@ -8,6 +8,7 @@ import type { PaymentStatus } from '@/lib/delivery';
 import { RATING_COMMENT_MAX, ratingCommentError, STAR_SCORES, stars } from '@/lib/history';
 import type { OrderStatus } from '@/lib/orders';
 import { getOrderRating, rateOrder, type OrderRating } from '@/lib/ratingsApi';
+import { Text } from '@/components/ui/Text';
 
 type RatingCardProps = {
   orderId: string;

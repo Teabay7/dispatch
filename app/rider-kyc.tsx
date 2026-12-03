@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { KycStatusCard } from '@/components/KycStatusCard';
@@ -23,6 +23,7 @@ import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useKycPhoto } from '@/lib/useKycPhoto';
 import { useRiderKyc, type RiderDetails } from '@/lib/useRiderKyc';
+import { Text } from '@/components/ui/Text';
 
 /** Back to the home screen it came from (which reloads the status), or to home after onboarding. */
 function goHome() {
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, color: colors.muted },
   section: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: spacing.sm },
-  reasonBox: { backgroundColor: '#fef2f2', borderRadius: 12, padding: spacing.md, gap: spacing.xs },
+  reasonBox: { backgroundColor: colors.dangerTint, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
   reasonLabel: { fontSize: 13, fontWeight: '700', color: colors.danger, textTransform: 'uppercase' },
   reason: { fontSize: 16, color: colors.danger },
   error: { color: colors.danger, fontSize: 14 },

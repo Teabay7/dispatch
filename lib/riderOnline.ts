@@ -177,7 +177,7 @@ export const BACKGROUND_UPDATES = {
 export const SERVICE_NOTIFICATION = {
   title: "Dispatch: you're online",
   body: 'Sharing your location for delivery requests. Open Dispatch and go offline to stop.',
-  color: '#0f766e',
+  color: '#263682', // the adire token (constants/theme), inlined so this file stays free of app imports
 } as const;
 
 export type TrackingMode = 'background' | 'foreground';

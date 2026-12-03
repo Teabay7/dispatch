@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/constants/theme';
 import { formatNaira } from '@/lib/commission';
 import { formatDateTime, historyRowView, stars, type HistoryRole } from '@/lib/history';
 import type { HistoryItem } from '@/lib/useHistory';
+import { Text } from '@/components/ui/Text';
 
 type HistoryRowProps = {
   item: HistoryItem;
