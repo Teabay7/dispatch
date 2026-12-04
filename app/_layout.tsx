@@ -82,12 +82,12 @@ function RootNavigator() {
         <View style={styles.fill}>
           <Stack screenOptions={stackOptions}>
             <Stack.Protected guard={!signedIn} redirectTo={start}>
-              <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
-              <Stack.Screen name="verify" options={{ title: 'Enter code' }} />
+              <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerShown: false }} />
+              <Stack.Screen name="verify" options={{ title: 'Enter code', headerShown: false }} />
             </Stack.Protected>
 
             <Stack.Protected guard={signedIn && !isOnboarded} redirectTo={start}>
-              <Stack.Screen name="onboarding" options={{ title: 'About you' }} />
+              <Stack.Screen name="onboarding" options={{ title: 'About you', headerShown: false }} />
             </Stack.Protected>
 
             <Stack.Protected guard={signedIn && isOnboarded} redirectTo={start}>
