@@ -1,10 +1,12 @@
+import { Check, ChevronDown, Landmark, Search, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/Button';
-import { colors, spacing } from '@/constants/theme';
-import { BANKS, OTHER_BANK } from '@/lib/bankAccount';
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { colors, fonts, radius, spacing, touch } from '@/constants/theme';
+import { filterBanks, OTHER_BANK } from '@/lib/bankAccount';
 
 type BankPickerProps = {
   value: string;
@@ -13,14 +15,19 @@ type BankPickerProps = {
   disabled?: boolean;
 };
 
-const OPTIONS: string[] = [...BANKS, OTHER_BANK];
-
 export function BankPicker({ value, onChange, error, disabled = false }: BankPickerProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const options = filterBanks(query);
+
+  function close() {
+    setOpen(false);
+    setQuery('');
+  }
 
   function choose(bank: string) {
     onChange(bank);
-    setOpen(false);
+    close();
   }
 
   return (
@@ -31,58 +38,117 @@ export function BankPicker({ value, onChange, error, disabled = false }: BankPic
         accessibilityLabel={value ? `Bank: ${value}. Change bank` : 'Choose your bank'}
         onPress={() => setOpen(true)}
         disabled={disabled}
-        style={[styles.field, !!error && styles.fieldError]}
+        style={({ pressed }) => [styles.field, !!error && styles.fieldError, pressed && styles.pressed]}
       >
-        <Text style={value ? styles.value : styles.placeholder}>{value || 'Choose your bank'}</Text>
-        <Text style={styles.chevron}>▾</Text>
+        <Icon icon={Landmark} size={20} color={value ? colors.adire : colors.inkMuted} />
+        <Text style={[styles.value, !value && styles.placeholder]}>
+          {value === OTHER_BANK ? 'Other (type the name)' : value || 'Choose your bank'}
+        </Text>
+        <Icon icon={ChevronDown} size={20} color={colors.inkMuted} />
       </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-        <View style={styles.sheet}>
-          <Text style={styles.sheetTitle}>Choose your bank</Text>
+      <Modal visible={open} animationType="slide" onRequestClose={close}>
+        <SafeAreaView style={styles.sheet}>
+          <View style={styles.sheetHeader}>
+            <Text variant="title2" style={styles.ink} accessibilityRole="header">
+              Choose your bank
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={8} style={styles.close}>
+              <Icon icon={X} size={24} color={colors.ink} />
+            </Pressable>
+          </View>
+
+          <View style={styles.search}>
+            <Icon icon={Search} size={20} color={colors.inkMuted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search banks"
+              placeholderTextColor={colors.inkMuted}
+              accessibilityLabel="Search banks"
+              autoCorrect={false}
+              style={styles.searchInput}
+            />
+          </View>
+
           <FlatList
-            data={OPTIONS}
+            data={options}
             keyExtractor={(item) => item}
-            renderItem={({ item }) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: item === value }}
-                onPress={() => choose(item)}
-                style={[styles.option, item === value && styles.optionSelected]}
-              >
-                <Text style={styles.optionText}>{item === OTHER_BANK ? 'Other (type the name)' : item}</Text>
-              </Pressable>
-            )}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => {
+              const selected = item === value;
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => choose(item)}
+                  style={({ pressed }) => [styles.option, selected && styles.optionSelected, pressed && styles.pressed]}
+                >
+                  <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
+                    {item === OTHER_BANK ? 'Other (type the name)' : item}
+                  </Text>
+                  {selected ? <Icon icon={Check} size={20} color={colors.adire} /> : null}
+                </Pressable>
+              );
+            }}
           />
-          <Button title="Cancel" variant="secondary" onPress={() => setOpen(false)} />
-        </View>
+        </SafeAreaView>
       </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.xs },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text },
+  container: { gap: spacing.s2 },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.ink },
   field: {
-    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s3,
+    minHeight: 52,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: spacing.md,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.s4,
+    backgroundColor: colors.surface,
+  },
+  fieldError: { borderColor: colors.danger },
+  pressed: { backgroundColor: colors.surfaceSunken },
+  value: { flex: 1, fontSize: 17, lineHeight: 24, fontWeight: '700', color: colors.ink },
+  placeholder: { fontWeight: '500', color: colors.inkMuted },
+  error: { fontSize: 14, lineHeight: 20, color: colors.danger },
+  sheet: { flex: 1, backgroundColor: colors.ground, paddingHorizontal: spacing.s4, gap: spacing.s4 },
+  sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingTop: spacing.s4,
   },
-  fieldError: { borderColor: colors.danger },
-  value: { fontSize: 18, color: colors.text },
-  placeholder: { fontSize: 18, color: colors.muted },
-  chevron: { fontSize: 18, color: colors.muted },
-  error: { color: colors.danger, fontSize: 14 },
-  sheet: { flex: 1, padding: spacing.lg, paddingTop: spacing.xl, gap: spacing.md, backgroundColor: colors.background },
-  sheetTitle: { fontSize: 22, fontWeight: '700', color: colors.text },
-  option: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderColor: colors.border },
+  ink: { color: colors.ink },
+  close: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s3,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.s4,
+    backgroundColor: colors.surface,
+  },
+  searchInput: { flex: 1, minHeight: 50, fontSize: 17, fontFamily: fonts.medium, color: colors.ink, paddingVertical: 0 },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s3,
+    minHeight: touch.min + 8,
+    paddingHorizontal: spacing.s3,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
   optionSelected: { backgroundColor: colors.adireTint },
-  optionText: { fontSize: 17, color: colors.text },
+  optionText: { flex: 1, fontSize: 17, lineHeight: 24, color: colors.ink },
+  optionTextSelected: { fontWeight: '700', color: colors.adire },
 });

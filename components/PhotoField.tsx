@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Camera, ImagePlus, Images, RotateCw } from 'lucide-react-native';
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
-import { colors, spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
+import { StatusPill } from '@/components/ui/StatusPill';
+import { colors, radius, spacing } from '@/constants/theme';
 import { KYC_BUCKET } from '@/lib/kyc';
 import { supabase } from '@/lib/supabase';
 import type { PhotoSource, PhotoState } from '@/lib/useKycPhoto';
@@ -29,37 +34,51 @@ export function PhotoField({ label, hint, state, sources, onChoose, onRetry, dis
   const hasPhoto = state.kind === 'uploaded' || state.kind === 'existing';
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.hint}>{hint}</Text>
+    <Card>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Text style={styles.label}>{label}</Text>
+          <Text style={styles.hint}>{hint}</Text>
+        </View>
+        {hasPhoto ? <StatusPill tone="success" label="Added" /> : null}
+      </View>
 
       {previewUri ? (
-        <Image source={{ uri: previewUri }} style={styles.preview} resizeMode="cover" accessibilityLabel={`${label} preview`} />
-      ) : null}
+        <Image
+          source={{ uri: previewUri }}
+          style={styles.preview}
+          resizeMode="cover"
+          accessibilityLabel={`${label} preview`}
+        />
+      ) : (
+        <View style={styles.empty}>
+          <Icon icon={ImagePlus} size={32} color={colors.inkMuted} />
+          <Text style={styles.hint}>No photo yet</Text>
+        </View>
+      )}
 
       {state.kind === 'working' ? (
         <View style={styles.status}>
           {state.step === 'compressing' ? (
             <View style={styles.row}>
-              <ActivityIndicator color={colors.primary} />
-              <Text style={styles.muted}>Preparing photo…</Text>
+              <ActivityIndicator color={colors.adire} />
+              <Text style={styles.hint}>Preparing photo…</Text>
             </View>
           ) : (
             <>
-              <Text style={styles.muted}>Uploading… {Math.round(state.progress * 100)}%</Text>
+              <Text style={styles.hint}>Uploading… {Math.round(state.progress * 100)}%</Text>
               <ProgressBar progress={state.progress} />
             </>
           )}
         </View>
       ) : null}
 
-      {hasPhoto ? <Text style={styles.success}>✓ Photo added</Text> : null}
-
       {state.kind === 'failed' ? (
-        <View style={styles.status}>
-          <Text style={styles.error}>{state.message}</Text>
-          {state.canRetryUpload ? <Button title="Retry upload" onPress={onRetry} disabled={disabled} /> : null}
-        </View>
+        <Banner tone="danger" title={state.message}>
+          {state.canRetryUpload ? (
+            <Button title="Retry upload" icon={RotateCw} variant="secondary" onPress={onRetry} disabled={disabled} />
+          ) : null}
+        </Banner>
       ) : null}
 
       <View style={styles.row}>
@@ -67,6 +86,7 @@ export function PhotoField({ label, hint, state, sources, onChoose, onRetry, dis
           <View style={styles.flex}>
             <Button
               title={hasPhoto ? 'Retake photo' : 'Take photo'}
+              icon={Camera}
               variant={hasPhoto ? 'secondary' : 'primary'}
               onPress={() => onChoose('camera')}
               disabled={busy || disabled}
@@ -77,6 +97,7 @@ export function PhotoField({ label, hint, state, sources, onChoose, onRetry, dis
           <View style={styles.flex}>
             <Button
               title="Choose from gallery"
+              icon={Images}
               variant="secondary"
               onPress={() => onChoose('library')}
               disabled={busy || disabled}
@@ -84,7 +105,7 @@ export function PhotoField({ label, hint, state, sources, onChoose, onRetry, dis
           </View>
         ) : null}
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -114,20 +135,24 @@ function usePreviewUri(state: PhotoState): string | null {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s3 },
+  headerText: { flex: 1, gap: 2 },
+  label: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
+  hint: { fontSize: 14, lineHeight: 20, color: colors.inkMuted },
+  preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.surfaceSunken },
+  empty: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.surfaceSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.s2,
   },
-  label: { fontSize: 16, fontWeight: '600', color: colors.text },
-  hint: { fontSize: 14, color: colors.muted },
-  preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: colors.surface },
-  status: { gap: spacing.sm },
-  row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  status: { gap: spacing.s2 },
+  row: { flexDirection: 'row', gap: spacing.s2, alignItems: 'center' },
   flex: { flex: 1 },
-  muted: { fontSize: 14, color: colors.muted },
-  success: { fontSize: 14, color: colors.success, fontWeight: '600' },
-  error: { fontSize: 14, color: colors.danger },
 });
