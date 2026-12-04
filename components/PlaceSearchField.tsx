@@ -1,7 +1,9 @@
+import { LocateFixed, MapPin, Search } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { Icon } from '@/components/ui/Icon';
+import { colors, fonts, radius, spacing, touch } from '@/constants/theme';
 import type { PlaceChoice } from '@/lib/orders';
 import { searchPlaces, type Suggestion } from '@/lib/ordersApi';
 import { Text } from '@/components/ui/Text';
@@ -37,6 +39,7 @@ export function PlaceSearchField({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
   const latestQuery = useRef('');
 
   // Debounced search; only the newest answer is shown.
@@ -70,28 +73,37 @@ export function PlaceSearchField({
       <Text style={styles.label}>{label}</Text>
 
       {value ? (
-        <View style={[styles.chosen, !!error && styles.inputError]}>
+        <View style={[styles.field, styles.chosen, !!error && styles.fieldError]}>
+          <Icon icon={MapPin} size={20} color={colors.adire} />
           <Text style={styles.chosenText}>{value.label}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Change ${label.toLowerCase()}`}
             onPress={() => onChange(null)}
             disabled={disabled}
+            hitSlop={8}
           >
-            <Text style={styles.change}>Change</Text>
+            <Text style={styles.link}>Change</Text>
           </Pressable>
         </View>
       ) : (
         <>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder={placeholder}
-            placeholderTextColor={colors.muted}
-            autoCorrect={false}
-            editable={!disabled}
-            style={[styles.input, !!error && styles.inputError]}
-          />
+          <View style={[styles.field, focused && styles.fieldFocused, !!error && styles.fieldError]}>
+            <Icon icon={Search} size={20} color={focused ? colors.adire : colors.inkMuted} />
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder={placeholder}
+              placeholderTextColor={colors.inkMuted}
+              accessibilityLabel={label}
+              autoCorrect={false}
+              editable={!disabled}
+              style={styles.input}
+            />
+            {searching ? <ActivityIndicator color={colors.adire} /> : null}
+          </View>
           {onUseCurrentLocation ? (
             <Pressable
               accessibilityRole="button"
@@ -99,17 +111,36 @@ export function PlaceSearchField({
               disabled={disabled || locating}
               style={styles.locationButton}
             >
-              {locating ? <ActivityIndicator color={colors.primary} /> : null}
-              <Text style={styles.locationText}>{locating ? 'Finding you…' : 'Use my current location'}</Text>
+              {locating ? (
+                <ActivityIndicator color={colors.adire} />
+              ) : (
+                <Icon icon={LocateFixed} size={20} color={colors.adire} />
+              )}
+              <Text style={styles.link}>{locating ? 'Finding you…' : 'Use my current location'}</Text>
             </Pressable>
           ) : null}
-          {searching ? <ActivityIndicator color={colors.primary} /> : null}
-          {suggestions.map((s) => (
-            <Pressable key={s.placeId} accessibilityRole="button" onPress={() => choose(s)} style={styles.suggestion}>
-              <Text style={styles.mainText}>{s.mainText}</Text>
-              {s.secondaryText ? <Text style={styles.secondaryText}>{s.secondaryText}</Text> : null}
-            </Pressable>
-          ))}
+          {suggestions.length > 0 ? (
+            <View style={styles.suggestions}>
+              {suggestions.map((s, i) => (
+                <Pressable
+                  key={s.placeId}
+                  accessibilityRole="button"
+                  onPress={() => choose(s)}
+                  style={({ pressed }) => [
+                    styles.suggestion,
+                    i < suggestions.length - 1 && styles.suggestionDivider,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Icon icon={MapPin} size={20} color={colors.inkMuted} />
+                  <View style={styles.suggestionText}>
+                    <Text style={styles.mainText}>{s.mainText}</Text>
+                    {s.secondaryText ? <Text style={styles.secondaryText}>{s.secondaryText}</Text> : null}
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           {searchError ? <Text style={styles.error}>{searchError}</Text> : null}
         </>
       )}
@@ -119,37 +150,39 @@ export function PlaceSearchField({
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.xs },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text },
-  input: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    fontSize: 17,
-    fontFamily: fonts.medium,
-    color: colors.text,
-    backgroundColor: colors.surface,
-  },
-  inputError: { borderColor: colors.danger },
-  chosen: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+  container: { gap: spacing.s2 },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.ink },
+  field: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.s3,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.s4,
+    backgroundColor: colors.surface,
   },
-  chosenText: { flex: 1, fontSize: 16, color: colors.text },
-  change: { fontSize: 15, fontWeight: '600', color: colors.primary },
-  locationButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
-  locationText: { fontSize: 15, fontWeight: '600', color: colors.primary },
-  suggestion: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.border },
-  mainText: { fontSize: 16, color: colors.text },
-  secondaryText: { fontSize: 13, color: colors.muted },
-  error: { color: colors.danger, fontSize: 14 },
+  // 2px ring without shifting the text: the padding shrinks by the extra pixel.
+  fieldFocused: { borderWidth: 2, borderColor: colors.adire, paddingHorizontal: spacing.s4 - 1 },
+  fieldError: { borderColor: colors.danger },
+  chosen: { borderColor: colors.adire, backgroundColor: colors.adireTint, paddingVertical: spacing.s2 },
+  input: { flex: 1, minHeight: 50, fontSize: 17, fontFamily: fonts.medium, color: colors.ink, paddingVertical: 0 },
+  chosenText: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
+  link: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: colors.adire },
+  locationButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.s2, minHeight: touch.min, alignSelf: 'flex-start' },
+  suggestions: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: spacing.s3, minHeight: touch.min, paddingHorizontal: spacing.s4, paddingVertical: spacing.s2 },
+  suggestionDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  suggestionText: { flex: 1, gap: 2 },
+  pressed: { backgroundColor: colors.surfaceSunken },
+  mainText: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
+  secondaryText: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
+  error: { fontSize: 14, lineHeight: 20, color: colors.danger },
 });

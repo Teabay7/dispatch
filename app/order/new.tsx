@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
 import { Redirect, router } from 'expo-router';
+import { Package, Phone, Tag, UserRound } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { OrderBlockBanner } from '@/components/OrderBlockBanner';
@@ -10,7 +11,10 @@ import { PlaceSearchField } from '@/components/PlaceSearchField';
 import { QuoteCard } from '@/components/QuoteCard';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { brand } from '@/constants/brand';
+import { colors, spacing } from '@/constants/theme';
 import {
   hasErrors,
   isQuoteExpired,
@@ -152,9 +156,14 @@ export default function NewOrderScreen() {
 
   return (
     <Screen>
-      <Text style={styles.title}>Send a package</Text>
-      <Text style={styles.body}>Dispatch delivers within Ede for now.</Text>
+      <View style={styles.intro}>
+        <Text variant="title1" style={styles.title}>
+          Send a package
+        </Text>
+        <Text style={styles.body}>{brand.name} delivers within Ede for now.</Text>
+      </View>
 
+      <SectionHeader title="Route" />
       <PlaceSearchField
         label="Pickup"
         placeholder="Search for the pickup place"
@@ -176,16 +185,20 @@ export default function NewOrderScreen() {
         disabled={busy !== null}
       />
 
+      <SectionHeader title="Package" />
       <TextField
         label="What are you sending?"
+        icon={Package}
         value={values.packageDescription}
         onChangeText={(t) => update('packageDescription', t)}
         placeholder="e.g. Small box of documents"
         maxLength={200}
         error={errors.packageDescription}
       />
+      <SectionHeader title="Receiver" />
       <TextField
         label="Receiver's name"
+        icon={UserRound}
         value={values.receiverName}
         onChangeText={(t) => update('receiverName', t)}
         autoCapitalize="words"
@@ -194,6 +207,7 @@ export default function NewOrderScreen() {
       />
       <TextField
         label="Receiver's phone number"
+        icon={Phone}
         value={values.receiverPhone}
         onChangeText={(t) => update('receiverPhone', t)}
         placeholder="0803 123 4567"
@@ -213,16 +227,16 @@ export default function NewOrderScreen() {
       ) : (
         <>
           <PaymentNotice />
-          <Button title="Get price" onPress={getPrice} loading={busy === 'quote'} />
+          <Button title="Get price" icon={Tag} onPress={getPrice} loading={busy === 'quote'} />
         </>
       )}
-      {formError ? <Text style={styles.error}>{formError}</Text> : null}
+      {formError ? <Banner tone="danger" title={formError} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  body: { fontSize: 15, color: colors.muted },
-  error: { color: colors.danger, fontSize: 14 },
+  intro: { gap: spacing.s1 },
+  title: { color: colors.ink },
+  body: { fontSize: 15, lineHeight: 22, color: colors.inkMuted },
 });

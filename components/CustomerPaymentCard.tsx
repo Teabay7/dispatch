@@ -3,7 +3,9 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DisputeForm } from '@/components/DisputeForm';
-import { colors, spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { Card } from '@/components/ui/Card';
+import { colors, radius, spacing } from '@/constants/theme';
 import { formatNaira } from '@/lib/commission';
 import { customerPaymentView, disputeLine, formatClock, type DisputeSummary, type PaymentStatus } from '@/lib/delivery';
 import {
@@ -81,11 +83,11 @@ export function CustomerPaymentCard(props: CustomerPaymentCardProps) {
   const line = disputeLine(dispute, 'customer');
 
   return (
-    <View style={styles.card}>
+    <Card tone={view === 'pay_now' ? 'tint' : 'surface'}>
       {view === 'pay_now' || view === 'reported' ? (
         <>
-          <Text style={styles.eyebrow}>Payment due</Text>
-          <Text style={styles.amount}>{formatNaira(priceKobo)}</Text>
+          <Text variant="label" style={styles.eyebrow}>Payment due</Text>
+          <Text variant="money" style={styles.amount}>{formatNaira(priceKobo)}</Text>
           <Text style={styles.body}>
             Transfer this amount to the rider's account shown above.
             {paymentReference ? (
@@ -107,11 +109,13 @@ export function CustomerPaymentCard(props: CustomerPaymentCardProps) {
 
       {view === 'paid_handover' ? (
         <>
-          <Text style={styles.eyebrow}>Payment confirmed</Text>
-          <Text style={styles.body}>Delivery PIN</Text>
-          <Text style={styles.pin} selectable>
-            {pin ?? '····'}
-          </Text>
+          <Text variant="label" style={styles.eyebrow}>Payment confirmed</Text>
+          <View style={styles.pinBox}>
+            <Text style={styles.pinLabel}>Delivery PIN</Text>
+            <Text style={styles.pin} selectable>
+              {pin ?? '····'}
+            </Text>
+          </View>
           <Text style={styles.muted}>
             Give this PIN to the receiver. The rider needs it to hand over the package. Never share it before your payment
             is confirmed.
@@ -121,8 +125,8 @@ export function CustomerPaymentCard(props: CustomerPaymentCardProps) {
 
       {view === 'delivered' ? (
         <>
-          <Text style={styles.eyebrow}>Receipt</Text>
-          <Text style={styles.amount}>{formatNaira(priceKobo)}</Text>
+          <Text variant="label" style={styles.eyebrow}>Receipt</Text>
+          <Text variant="money" style={styles.amount}>{formatNaira(priceKobo)}</Text>
           {receipt ? (
             <>
               <Text style={styles.body}>
@@ -146,7 +150,7 @@ export function CustomerPaymentCard(props: CustomerPaymentCardProps) {
 
       {view === 'refused' ? (
         <>
-          <Text style={styles.eyebrow}>Not delivered</Text>
+          <Text variant="label" style={styles.eyebrow}>Not delivered</Text>
           <Text style={styles.body}>
             {paymentStatus === 'paid'
               ? 'Dispatch confirmed your payment after the rider marked the order unpaid.'
@@ -156,7 +160,7 @@ export function CustomerPaymentCard(props: CustomerPaymentCardProps) {
       ) : null}
 
       {line ? <Text style={styles.body}>{line}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Banner tone="danger" title={error} /> : null}
       {dispute?.can_raise ? (
         <DisputeForm
           orderId={orderId}
@@ -167,17 +171,30 @@ export function CustomerPaymentCard(props: CustomerPaymentCardProps) {
           }}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
-  eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
-  amount: { fontSize: 26, fontWeight: '700', color: colors.text },
-  pin: { fontSize: 40, fontWeight: '700', letterSpacing: 8, color: colors.text },
-  body: { fontSize: 15, color: colors.text },
+  eyebrow: { color: colors.inkMuted },
+  amount: { color: colors.ink },
+  pinBox: {
+    backgroundColor: colors.adireTint,
+    borderRadius: radius.md,
+    paddingVertical: spacing.s4,
+    alignItems: 'center',
+    gap: spacing.s1,
+  },
+  pinLabel: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.adire },
+  pin: {
+    fontSize: 40,
+    lineHeight: 48,
+    fontWeight: '800',
+    letterSpacing: 8,
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  body: { fontSize: 15, lineHeight: 22, color: colors.ink },
   strong: { fontWeight: '700' },
-  muted: { fontSize: 13, color: colors.muted },
-  error: { fontSize: 14, color: colors.danger },
+  muted: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
 });

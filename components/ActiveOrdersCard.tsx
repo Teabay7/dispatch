@@ -1,11 +1,17 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Package, Plus } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { colors, spacing } from '@/constants/theme';
-import { formatNaira } from '@/lib/commission';
-import { orderStatusView } from '@/lib/orders';
-import type { OrderSummary } from '@/lib/useOrders';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ListRow } from '@/components/ui/ListRow';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { StatusPill } from '@/components/ui/StatusPill';
 import { Text } from '@/components/ui/Text';
+import { colors } from '@/constants/theme';
+import { formatNaira } from '@/lib/commission';
+import { orderStatusPill } from '@/lib/orders';
+import type { OrderSummary } from '@/lib/useOrders';
 
 type ActiveOrdersCardProps = {
   orders: OrderSummary[];
@@ -16,35 +22,43 @@ type ActiveOrdersCardProps = {
   blocked?: boolean;
 };
 
+/** Customer Home: "Send a package", then the orders still in progress. */
 export function ActiveOrdersCard({ orders, error, onNewOrder, onOpenOrder, blocked = false }: ActiveOrdersCardProps) {
+  const sendButton = <Button title="Send a package" icon={Plus} onPress={onNewOrder} disabled={blocked} />;
+
+  if (orders.length === 0 && !error) {
+    return (
+      <Card>
+        <EmptyState icon={Package} message="No deliveries in progress. Send a package anywhere in Ede." />
+        {sendButton}
+      </Card>
+    );
+  }
+
   return (
-    <View style={styles.card}>
-      <Text style={styles.eyebrow}>Deliveries</Text>
-      {orders.map((o) => (
-        <Pressable
-          key={o.id}
-          accessibilityRole="button"
-          onPress={() => onOpenOrder(o.id)}
-          style={styles.order}
-        >
-          <Text style={styles.status}>{orderStatusView(o.status).title}</Text>
-          <Text style={styles.line} numberOfLines={1}>
-            To {o.dropoff_address}
-          </Text>
-          <Text style={styles.line}>{formatNaira(o.price_kobo)}</Text>
-        </Pressable>
-      ))}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button title="Send a package" onPress={onNewOrder} disabled={blocked} />
-    </View>
+    <>
+      {sendButton}
+      <SectionHeader title="In progress" />
+      <Card>
+        {orders.map((o, i) => {
+          const pill = orderStatusPill(o.status);
+          return (
+            <ListRow
+              key={o.id}
+              title={`To ${o.dropoff_address}`}
+              subtitle={formatNaira(o.price_kobo)}
+              trailing={<StatusPill tone={pill.tone} label={pill.label} />}
+              onPress={() => onOpenOrder(o.id)}
+              divider={i < orders.length - 1}
+            />
+          );
+        })}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </Card>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
-  eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
-  order: { backgroundColor: colors.background, borderRadius: 8, padding: spacing.sm, gap: 2 },
-  status: { fontSize: 16, fontWeight: '700', color: colors.text },
-  line: { fontSize: 14, color: colors.text },
-  error: { color: colors.danger, fontSize: 14 },
+  error: { fontSize: 14, lineHeight: 20, color: colors.danger },
 });
