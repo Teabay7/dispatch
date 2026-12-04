@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { CircleCheck, KeyRound, PackageCheck } from 'lucide-react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DisputeForm } from '@/components/DisputeForm';
 import { TextField } from '@/components/TextField';
-import { colors, spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { Card } from '@/components/ui/Card';
+import { colors, type } from '@/constants/theme';
 import { formatNaira } from '@/lib/commission';
 import {
   formatClock,
@@ -121,13 +124,14 @@ export function RiderPaymentPanel(props: RiderPaymentPanelProps) {
   const waitLeft = secondsUntil(info?.refuse_available_at ?? null, now);
 
   return (
-    <View style={styles.card}>
+    <Card tone={step === 'awaiting_payment' ? 'tint' : 'surface'}>
       {step === 'to_dropoff' ? (
         <>
-          <Text style={styles.eyebrow}>Next</Text>
+          <Text variant="label" style={styles.eyebrow}>Next</Text>
           <Text style={styles.body}>Take the package to the drop-off. Mark arrival when you are there.</Text>
           <Button
             title="I've arrived at the drop-off"
+            size="rider"
             onPress={() => run('arrive', () => markArrivedAtDropoff(orderId))}
             loading={busy === 'arrive'}
           />
@@ -136,8 +140,8 @@ export function RiderPaymentPanel(props: RiderPaymentPanelProps) {
 
       {step === 'awaiting_payment' ? (
         <>
-          <Text style={styles.eyebrow}>Waiting for payment</Text>
-          <Text style={styles.amount}>{formatNaira(priceKobo)}</Text>
+          <Text variant="label" style={styles.eyebrow}>Waiting for payment</Text>
+          <Text variant="money" style={styles.amount}>{formatNaira(priceKobo)}</Text>
           <Text style={styles.body}>
             The customer pays this into your bank account
             {paymentReference ? (
@@ -147,11 +151,17 @@ export function RiderPaymentPanel(props: RiderPaymentPanelProps) {
             ) : null}
             . Keep the package until you see the money.
           </Text>
-          <Text style={styles.warning}>Check your own bank app or bank SMS. Never trust a screenshot.</Text>
+          <Banner tone="warn" title="Check your own bank app or bank SMS. Never trust a screenshot." />
           {reportedPaidAt ? (
             <Text style={styles.body}>The customer says they paid at {formatClock(reportedPaidAt)}.</Text>
           ) : null}
-          <Button title="I've received the payment" onPress={askConfirmPaid} loading={busy === 'confirm'} />
+          <Button
+            title="I've received the payment"
+            icon={CircleCheck}
+            size="rider"
+            onPress={askConfirmPaid}
+            loading={busy === 'confirm'}
+          />
           {reportedPaidAt ? (
             <Text style={styles.muted}>
               If the money hasn't arrived, report a payment problem. Dispatch will decide; you can't mark it unpaid now.
@@ -159,7 +169,8 @@ export function RiderPaymentPanel(props: RiderPaymentPanelProps) {
           ) : (
             <Button
               title={waitLeft && waitLeft > 0 ? `Customer didn't pay (in ${formatWait(waitLeft)})` : "Customer didn't pay"}
-              variant="secondary"
+              variant="danger"
+              size="rider"
               onPress={askRefuse}
               disabled={waitLeft === null || waitLeft > 0}
               loading={busy === 'refuse'}
@@ -170,26 +181,34 @@ export function RiderPaymentPanel(props: RiderPaymentPanelProps) {
 
       {step === 'handover' ? (
         <>
-          <Text style={styles.eyebrow}>Payment confirmed</Text>
+          <Text variant="label" style={styles.eyebrow}>Payment confirmed</Text>
           {info?.pin_locked ? (
-            <Text style={styles.warning}>Too many wrong PINs. Handover is locked: contact Dispatch support.</Text>
+            <Banner tone="danger" title="Too many wrong PINs. Handover is locked: contact Dispatch support." />
           ) : (
             <>
               <Text style={styles.body}>Ask the receiver for the 4-digit delivery PIN, then hand over the package.</Text>
               <TextField
                 label="Delivery PIN"
+                icon={KeyRound}
+                style={styles.pinInput}
                 value={pin}
                 onChangeText={(t) => setPin(normalizePin(t))}
                 keyboardType="number-pad"
                 maxLength={4}
               />
-              <Button title="Hand over and mark delivered" onPress={handOver} loading={busy === 'pin'} />
+              <Button
+                title="Hand over and mark delivered"
+                icon={PackageCheck}
+                size="rider"
+                onPress={handOver}
+                loading={busy === 'pin'}
+              />
             </>
           )}
         </>
       ) : null}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Banner tone="danger" title={error} /> : null}
       {info?.open_dispute_raised_as ? (
         <Text style={styles.body}>
           {info.open_dispute_raised_as === 'rider' ? 'You' : 'The customer'} reported a payment problem. Dispatch will
@@ -206,17 +225,15 @@ export function RiderPaymentPanel(props: RiderPaymentPanelProps) {
           }}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
-  eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
-  amount: { fontSize: 26, fontWeight: '700', color: colors.text },
-  body: { fontSize: 15, color: colors.text },
+  eyebrow: { color: colors.inkMuted },
+  amount: { fontSize: 34, lineHeight: 40, color: colors.ink },
+  body: { fontSize: 15, lineHeight: 22, color: colors.ink },
   strong: { fontWeight: '700' },
-  warning: { fontSize: 15, fontWeight: '600', color: colors.danger },
-  muted: { fontSize: 13, color: colors.muted },
-  error: { fontSize: 14, color: colors.danger },
+  muted: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
+  pinInput: { ...type.code, fontSize: 24, lineHeight: 30, letterSpacing: 8 },
 });

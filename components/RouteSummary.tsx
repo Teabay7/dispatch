@@ -6,12 +6,14 @@ import { colors, spacing } from '@/constants/theme';
 type RouteSummaryProps = {
   from: string;
   to: string;
+  /** Labels for the two stops; "From" and "To" unless given. */
+  labels?: [string, string];
 };
 
 /** Pickup and drop-off joined by a rail: a ring for the start, a filled dot for the end. */
-export function RouteSummary({ from, to }: RouteSummaryProps) {
+export function RouteSummary({ from, to, labels = ['From', 'To'] }: RouteSummaryProps) {
   return (
-    <View style={styles.box} accessible accessibilityLabel={`From ${from}. To ${to}.`}>
+    <View style={styles.box} accessible accessibilityLabel={`${labels[0]} ${from}. ${labels[1]} ${to}.`}>
       <View style={styles.rail}>
         <View style={styles.start} />
         <View style={styles.line} />
@@ -20,13 +22,13 @@ export function RouteSummary({ from, to }: RouteSummaryProps) {
       <View style={styles.stops}>
         <View style={styles.stop}>
           <Text variant="label" style={styles.label}>
-            From
+            {labels[0]}
           </Text>
           <Text style={styles.address}>{from}</Text>
         </View>
         <View style={styles.stop}>
           <Text variant="label" style={styles.label}>
-            To
+            {labels[1]}
           </Text>
           <Text style={styles.address}>{to}</Text>
         </View>

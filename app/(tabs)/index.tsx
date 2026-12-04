@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActiveOrdersCard } from '@/components/ActiveOrdersCard';
@@ -17,8 +17,9 @@ import { OrderBlockBanner } from '@/components/OrderBlockBanner';
 import { Screen } from '@/components/Screen';
 import { Banner } from '@/components/ui/Banner';
 import { Logo } from '@/components/ui/Logo';
+import { SkeletonCard } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
-import { colors, onDeep, radius, spacing } from '@/constants/theme';
+import { colors, onDeep, spacing } from '@/constants/theme';
 import { useHomeData } from '@/lib/homeData';
 import { useMode } from '@/lib/mode';
 import { useSession } from '@/lib/session';
@@ -139,7 +140,7 @@ function RiderHome() {
           onDecline={() => respondToOffer('decline')}
         />
       ) : offerError ? (
-        <Text style={styles.errorText}>{offerError}</Text>
+        <Banner tone="danger" title={offerError} />
       ) : null}
 
       {verifiedRider && commission.isDue ? (
@@ -149,12 +150,11 @@ function RiderHome() {
         </>
       ) : verifiedRider && !commission.loaded ? (
         commission.error ? (
-          <View style={styles.card}>
-            <Text style={styles.errorText}>{commission.error}</Text>
+          <Banner tone="danger" title={commission.error}>
             <Button title="Try again" variant="secondary" onPress={commission.reload} />
-          </View>
+          </Banner>
         ) : (
-          <ActivityIndicator color={colors.primary} />
+          <SkeletonCard />
         )
       ) : canGoOnline ? (
         <>
@@ -180,24 +180,22 @@ function RiderHome() {
       ) : kycState === 'approved' ? (
         !bank.loaded ? (
           bank.error ? (
-            <View style={styles.card}>
-              <Text style={styles.errorText}>{bank.error}</Text>
+            <Banner tone="danger" title={bank.error}>
               <Button title="Try again" variant="secondary" onPress={bank.reload} />
-            </View>
+            </Banner>
           ) : (
-            <ActivityIndicator color={colors.primary} />
+            <SkeletonCard />
           )
         ) : (
           <BankAccountCard state={bank.state} onOpenForm={() => router.push('/rider-bank')} />
         )
       ) : riderRole ? (
         kyc.loading ? (
-          <ActivityIndicator color={colors.primary} />
+          <SkeletonCard />
         ) : kyc.error ? (
-          <View style={styles.card}>
-            <Text style={styles.errorText}>{kyc.error}</Text>
+          <Banner tone="danger" title={kyc.error}>
             <Button title="Try again" variant="secondary" onPress={kyc.reload} />
-          </View>
+          </Banner>
         ) : (
           <>
             <KycStatusCard
@@ -226,6 +224,4 @@ const styles = StyleSheet.create({
     gap: spacing.s4,
   },
   greeting: { color: onDeep.text },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
-  errorText: { fontSize: 14, color: colors.danger },
 });
