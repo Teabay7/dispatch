@@ -1,4 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Package, RotateCw, UserRound } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
@@ -7,12 +8,28 @@ import { Button } from '@/components/Button';
 import { CustomerPaymentCard } from '@/components/CustomerPaymentCard';
 import { PaymentNotice } from '@/components/PaymentNotice';
 import { RatingCard } from '@/components/RatingCard';
+import { RouteSummary } from '@/components/RouteSummary';
 import { Screen } from '@/components/Screen';
+import { Banner } from '@/components/ui/Banner';
+import { Card } from '@/components/ui/Card';
+import { ListRow } from '@/components/ui/ListRow';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { SkeletonCard } from '@/components/ui/Skeleton';
+import { StatusPill } from '@/components/ui/StatusPill';
+import { Timeline } from '@/components/ui/Timeline';
 import { colors, spacing } from '@/constants/theme';
 import { formatNaira } from '@/lib/commission';
 import { customerCancelMode, customerCancelWarning } from '@/lib/dispatch';
 import { retryDispatch } from '@/lib/dispatchApi';
-import { canCustomerCancel, formatDistance, isActiveStatus, orderStatusView } from '@/lib/orders';
+import {
+  canCustomerCancel,
+  formatDistance,
+  isActiveStatus,
+  ORDER_STEPS,
+  orderProgress,
+  orderStatusPill,
+  orderStatusView,
+} from '@/lib/orders';
 import { cancelOrder } from '@/lib/ordersApi';
 import { useAssignedRider } from '@/lib/useDispatch';
 import { formatNigerianPhone } from '@/lib/phone';
@@ -36,7 +53,8 @@ export default function OrderStatusScreen() {
   if (!loaded) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.primary} />
+        <SkeletonCard />
+        <SkeletonCard />
       </Screen>
     );
   }
@@ -44,13 +62,15 @@ export default function OrderStatusScreen() {
   if (!order) {
     return (
       <Screen>
-        <Text style={styles.error}>{error ?? 'We could not find this order.'}</Text>
+        <Banner tone="danger" title={error ?? 'We could not find this order.'} />
         <Button title="Back to home" variant="secondary" onPress={() => router.replace('/')} />
       </Screen>
     );
   }
 
   const view = orderStatusView(order.status);
+  const pill = orderStatusPill(order.status);
+  const progress = orderProgress(order.status);
 
   async function doCancel() {
     if (!order) return;
@@ -84,17 +104,27 @@ export default function OrderStatusScreen() {
 
   return (
     <Screen>
-      <View style={[styles.card, view.tone === 'stopped' ? styles.stopped : null]}>
-        <Text style={styles.eyebrow}>Order status</Text>
-        <View style={styles.titleRow}>
-          {view.tone === 'waiting' ? <ActivityIndicator color={colors.primary} /> : null}
-          <Text style={styles.title}>{view.title}</Text>
-        </View>
-        <Text style={styles.body}>{view.body}</Text>
-        {order.status === 'no_rider_found' ? (
-          <Button title="Search again" onPress={doRetry} loading={retrying} />
-        ) : null}
-      </View>
+      {progress === null ? (
+        <Banner tone={pill.tone === 'warn' ? 'warn' : 'danger'} title={view.title} message={view.body}>
+          {order.status === 'no_rider_found' ? (
+            <Button title="Search again" icon={RotateCw} onPress={doRetry} loading={retrying} />
+          ) : null}
+        </Banner>
+      ) : (
+        <Card>
+          <View style={styles.statusTop}>
+            <StatusPill tone={pill.tone} label={pill.label} />
+            {view.tone === 'waiting' ? <ActivityIndicator color={colors.adire} /> : null}
+          </View>
+          <View style={styles.statusText}>
+            <Text variant="title2" style={styles.title} accessibilityRole="header">
+              {view.title}
+            </Text>
+            <Text style={styles.body}>{view.body}</Text>
+          </View>
+          <Timeline steps={[...ORDER_STEPS]} current={progress} />
+        </Card>
+      )}
 
       {assigned.rider ? (
         <AssignedRiderCard rider={assigned.rider} location={assigned.location} status={order.status} />
@@ -112,60 +142,64 @@ export default function OrderStatusScreen() {
 
       <RatingCard orderId={order.id} status={order.status} paymentStatus={order.payment_status} />
 
-      <View style={styles.card}>
-        <Text style={styles.price}>{formatNaira(order.price_kobo)}</Text>
-        {order.distance_m ? (
-          <Text style={styles.body}>
-            {formatDistance(order.distance_m)}
-            {order.priced_with_fallback ? ' (estimated distance)' : ' by road'}
+      <SectionHeader title="Delivery details" />
+      <Card>
+        <View style={styles.priceRow}>
+          <Text variant="money" style={styles.title}>
+            {formatNaira(order.price_kobo)}
           </Text>
-        ) : null}
-        <Text style={styles.label}>From</Text>
-        <Text style={styles.body}>{order.pickup_address}</Text>
-        <Text style={styles.label}>To</Text>
-        <Text style={styles.body}>{order.dropoff_address}</Text>
-        {order.package_description ? (
-          <>
-            <Text style={styles.label}>Package</Text>
-            <Text style={styles.body}>{order.package_description}</Text>
-          </>
-        ) : null}
-        {contact ? (
-          <>
-            <Text style={styles.label}>Receiver</Text>
-            <Text style={styles.body}>
-              {contact.receiver_name} · {formatNigerianPhone(contact.receiver_phone)}
+          {order.distance_m ? (
+            <Text style={styles.caption}>
+              {formatDistance(order.distance_m)}
+              {order.priced_with_fallback ? ' (estimated distance)' : ' by road'}
             </Text>
-          </>
+          ) : null}
+        </View>
+        <RouteSummary from={order.pickup_address} to={order.dropoff_address} />
+        {order.package_description || contact ? (
+          <View>
+            {order.package_description ? (
+              <ListRow
+                icon={Package}
+                title={order.package_description}
+                subtitle="Package"
+                divider={!!contact}
+              />
+            ) : null}
+            {contact ? (
+              <ListRow
+                icon={UserRound}
+                title={contact.receiver_name}
+                subtitle={`Receiver · ${formatNigerianPhone(contact.receiver_phone)}`}
+                divider={false}
+              />
+            ) : null}
+          </View>
         ) : null}
-      </View>
+      </Card>
 
       {isActiveStatus(order.status) ? <PaymentNotice /> : null}
 
       {canCustomerCancel(order.status) ? (
         <>
-          <Button title="Cancel order" variant="secondary" onPress={askCancel} loading={cancelling} />
-          <Text style={styles.muted}>{customerCancelWarning(cancelMode)}</Text>
+          <Button title="Cancel order" variant="danger" onPress={askCancel} loading={cancelling} />
+          <Text style={styles.caption}>{customerCancelWarning(cancelMode)}</Text>
         </>
       ) : cancelMode === 'support_only' ? (
-        <Text style={styles.muted}>{customerCancelWarning(cancelMode)}</Text>
+        <Text style={styles.caption}>{customerCancelWarning(cancelMode)}</Text>
       ) : null}
-      {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button title="Back to home" variant="secondary" onPress={() => router.replace('/')} />
+      {actionError ? <Banner tone="danger" title={actionError} /> : null}
+      {error ? <Banner tone="danger" title={error} /> : null}
+      <Button title="Back to home" variant="ghost" onPress={() => router.replace('/')} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
-  stopped: { backgroundColor: colors.dangerTint },
-  eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text },
-  price: { fontSize: 26, fontWeight: '700', color: colors.text },
-  label: { fontSize: 12, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', marginTop: spacing.sm },
-  body: { fontSize: 15, color: colors.text },
-  error: { color: colors.danger, fontSize: 14 },
-  muted: { fontSize: 13, color: colors.muted },
+  statusTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  statusText: { gap: spacing.s1 },
+  title: { color: colors.ink },
+  body: { fontSize: 15, lineHeight: 22, color: colors.inkMuted },
+  priceRow: { gap: 2 },
+  caption: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
 });

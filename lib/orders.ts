@@ -59,6 +59,64 @@ export function orderStatusView(status: OrderStatus): StatusView {
   }
 }
 
+/** The customer's progress steps, in order, for the order timeline. */
+export const ORDER_STEPS = [
+  { key: 'searching', label: 'Finding a rider' },
+  { key: 'accepted', label: 'Rider on the way to pickup' },
+  { key: 'picked_up', label: 'Package picked up' },
+  { key: 'delivered', label: 'Delivered' },
+] as const;
+
+/**
+ * Where the order is on ORDER_STEPS: the index of the current step, or
+ * ORDER_STEPS.length once delivered (every step done). Null when the order
+ * stopped (cancelled, no rider, not delivered): those show a banner, not a timeline.
+ */
+export function orderProgress(status: OrderStatus): number | null {
+  switch (status) {
+    case 'created':
+    case 'rider_requested':
+      return 0;
+    case 'accepted':
+      return 1;
+    case 'picked_up':
+      return 2;
+    case 'delivered':
+    case 'completed':
+      return ORDER_STEPS.length;
+    case 'cancelled_by_customer':
+    case 'cancelled_by_rider':
+    case 'no_rider_found':
+    case 'payment_failed':
+      return null;
+  }
+}
+
+export type PillTone = 'success' | 'warn' | 'danger' | 'info';
+
+/** A short status word and its tone, for status pills on lists and the order screen. */
+export function orderStatusPill(status: OrderStatus): { label: string; tone: PillTone } {
+  switch (status) {
+    case 'created':
+    case 'rider_requested':
+      return { label: 'Searching', tone: 'info' };
+    case 'accepted':
+      return { label: 'Rider found', tone: 'info' };
+    case 'picked_up':
+      return { label: 'Picked up', tone: 'info' };
+    case 'delivered':
+    case 'completed':
+      return { label: 'Delivered', tone: 'success' };
+    case 'cancelled_by_customer':
+    case 'cancelled_by_rider':
+      return { label: 'Cancelled', tone: 'danger' };
+    case 'no_rider_found':
+      return { label: 'No rider found', tone: 'warn' };
+    case 'payment_failed':
+      return { label: 'Not delivered', tone: 'danger' };
+  }
+}
+
 /** "850 m" or "2.4 km". */
 export function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters)} m`;

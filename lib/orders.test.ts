@@ -9,6 +9,9 @@ import {
   HOME_ORDER_STATUSES,
   isActiveStatus,
   isQuoteExpired,
+  ORDER_STEPS,
+  orderProgress,
+  orderStatusPill,
   newSessionToken,
   orderStatusView,
   quoteMinutesLeft,
@@ -112,4 +115,43 @@ test('friendlyOrderError: known messages pass through, unknown text is never sho
   );
   assert.match(friendlyOrderError('relation "x" does not exist at Okafor Street'), /Something went wrong/);
   assert.match(friendlyOrderError(undefined), /Something went wrong/);
+});
+
+const ALL_STATUSES: OrderStatus[] = [
+  'created',
+  'rider_requested',
+  'accepted',
+  'picked_up',
+  'delivered',
+  'completed',
+  'cancelled_by_customer',
+  'cancelled_by_rider',
+  'no_rider_found',
+  'payment_failed',
+];
+
+test('orderProgress walks the timeline steps in order', () => {
+  assert.equal(orderProgress('created'), 0);
+  assert.equal(orderProgress('rider_requested'), 0);
+  assert.equal(orderProgress('accepted'), 1);
+  assert.equal(orderProgress('picked_up'), 2);
+  assert.equal(orderProgress('delivered'), ORDER_STEPS.length);
+  assert.equal(orderProgress('completed'), ORDER_STEPS.length);
+});
+
+test('orderProgress has no timeline for stopped orders', () => {
+  for (const s of ['cancelled_by_customer', 'cancelled_by_rider', 'no_rider_found', 'payment_failed'] as const) {
+    assert.equal(orderProgress(s), null, s);
+  }
+});
+
+test('orderStatusPill gives every status a label and tone', () => {
+  for (const s of ALL_STATUSES) {
+    const pill = orderStatusPill(s);
+    assert.ok(pill.label.length > 0, s);
+    assert.ok(['success', 'warn', 'danger', 'info'].includes(pill.tone), s);
+  }
+  assert.deepEqual(orderStatusPill('delivered'), { label: 'Delivered', tone: 'success' });
+  assert.deepEqual(orderStatusPill('cancelled_by_rider'), { label: 'Cancelled', tone: 'danger' });
+  assert.deepEqual(orderStatusPill('no_rider_found'), { label: 'No rider found', tone: 'warn' });
 });
