@@ -1,5 +1,6 @@
 import { requireAdmin } from '@/lib/guard';
 import { formatDateTime } from '@/lib/format';
+import { Badge } from '@/components/Badge';
 
 const STATUSES = ['pending', 'approved', 'rejected'] as const;
 
@@ -40,7 +41,7 @@ export default async function Riders({ searchParams }: { searchParams: Promise<{
               <tr key={r.user_id}>
                 <td><a href={`/riders/${r.user_id}`}>{r.full_name ?? '—'}</a></td>
                 <td>{r.plate_number}</td>
-                <td><span className="badge">{r.kyc_status}</span></td>
+                <td><Badge value={r.kyc_status} /></td>
                 <td>{formatDateTime(r.submitted_at)}</td>
                 <td>{r.is_online ? 'Yes' : 'No'}</td>
               </tr>

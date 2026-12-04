@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/guard';
 import { formatNaira } from '@/lib/money';
 
 import { cancelOrder, completeDelivery, confirmPayment, markArrived, openDispute } from '../actions';
+import { Badge } from '@/components/Badge';
 
 const ACTIVE = ['created', 'rider_requested', 'accepted', 'picked_up', 'no_rider_found'];
 
@@ -32,7 +33,7 @@ export default async function Order({ params }: { params: Promise<{ id: string }
       <h1>Order {ref}</h1>
       <div className="card">
         <p>
-          <span className="badge">{o.status}</span> · payment <span className="badge">{o.payment_status}</span> · {formatNaira(o.price_kobo)} ·
+          <Badge value={o.status} /> · payment <Badge value={o.payment_status} /> · {formatNaira(o.price_kobo)} ·
           commission {formatNaira(o.commission_kobo)}
         </p>
         <p>From {o.pickup_address}<br />To {o.dropoff_address}</p>

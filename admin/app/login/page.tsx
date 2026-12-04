@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import { Logo } from '@/components/Logo';
 import { SESSION_COOKIE } from '@/lib/guard';
 import { serverEnv } from '@/lib/env';
 import { readSession, sessionState } from '@/lib/security';
@@ -21,6 +22,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (!user) {
     return (
       <main className="login">
+        <div className="login-brand">
+          <Logo size={28} />
+          <span className="brand-tag">Admin</span>
+        </div>
         {notice}
         {(await hasPendingPhone()) ? <CodeForm /> : <PhoneForm />}
         {serverEnv().bootstrap ? <p className="error">Bootstrap mode (local only): the sign-in throttle is off.</p> : null}
@@ -33,6 +38,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (!isAdmin) {
     return (
       <main className="login">
+        <div className="login-brand">
+          <Logo size={28} />
+          <span className="brand-tag">Admin</span>
+        </div>
         <div className="card">
           <h1>Not an admin</h1>
           <p>This account is not a Dispatch admin.</p>
@@ -52,6 +61,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const verified = factors?.totp?.[0];
   return (
     <main className="login">
+      <div className="login-brand">
+        <Logo size={28} />
+        <span className="brand-tag">Admin</span>
+      </div>
       {notice}
       {verified ? <MfaVerify factorId={verified.id} /> : <MfaEnrol />}
       <form action={signOut}>

@@ -1,6 +1,7 @@
 import { formatNaira } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
 import { requireAdmin } from '@/lib/guard';
+import { Badge } from '@/components/Badge';
 
 const STATUSES = [
   'created', 'rider_requested', 'accepted', 'picked_up', 'delivered', 'completed',
@@ -60,7 +61,7 @@ export default async function Orders({
               <tr key={o.id}>
                 <td><a href={`/orders/${o.id}`}>{o.payment_reference}</a></td>
                 <td>{formatDateTime(o.created_at)}</td>
-                <td><span className="badge">{o.status}</span></td>
+                <td><Badge value={o.status} /></td>
                 <td>{o.payment_status}</td>
                 <td>{formatNaira(o.price_kobo)}</td>
                 <td>{o.dropoff_address}</td>

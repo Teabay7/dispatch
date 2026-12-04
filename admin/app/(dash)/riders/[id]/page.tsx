@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/guard';
 
 import { reviewKyc, setRoleStatus } from '../actions';
 import { KycPhotos } from './photos';
+import { Badge } from '@/components/Badge';
 
 export default async function Rider({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +28,7 @@ export default async function Rider({ params }: { params: Promise<{ id: string }
           Plate {rider.plate_number} · {rider.bike_make_model} ({rider.bike_colour}) · phone {maskPhone(profile?.phone)}
         </p>
         <p>
-          KYC <span className="badge">{rider.kyc_status}</span> · submitted {formatDateTime(rider.submitted_at)} · reviewed{' '}
+          KYC <Badge value={rider.kyc_status} /> · submitted {formatDateTime(rider.submitted_at)} · reviewed{' '}
           {formatDateTime(rider.reviewed_at)}
         </p>
         {rider.rejection_reason ? <p className="muted">Reason given: {rider.rejection_reason}</p> : null}
@@ -62,7 +63,7 @@ export default async function Rider({ params }: { params: Promise<{ id: string }
         <ul>
           {(banks ?? []).map((b) => (
             <li key={b.id}>
-              {b.bank_name} {b.account_masked} · {b.account_name} · <span className="badge">{b.status}</span>
+              {b.bank_name} {b.account_masked} · {b.account_name} · <Badge value={b.status} />
             </li>
           ))}
         </ul>
@@ -72,8 +73,8 @@ export default async function Rider({ params }: { params: Promise<{ id: string }
         <h2>Roles</h2>
         {(roles ?? []).map((r) =>
           r.role === 'admin' ? null : (
-            <div key={r.role} style={{ marginBottom: 8 }}>
-              {r.role}: <span className="badge">{r.status}</span> {r.suspended_reason ? `(${r.suspended_reason})` : ''}
+            <div key={r.role} className="role-row">
+              {r.role}: <Badge value={r.status} /> {r.suspended_reason ? `(${r.suspended_reason})` : ''}
               {isSelf ? null : (
                 <ConfirmForm
                   action={setRoleStatus}
