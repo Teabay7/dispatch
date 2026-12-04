@@ -29,6 +29,16 @@ export const BANKS = [
 
 export const OTHER_BANK = 'Other';
 
+/**
+ * Banks matching a search, in list order, for the bank picker. Case and spaces
+ * don't matter; "Other" is always kept last so an unlisted bank can be typed in.
+ */
+export function filterBanks(query: string): string[] {
+  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  const matches = q ? BANKS.filter((b) => b.toLowerCase().includes(q)) : [...BANKS];
+  return [...matches, OTHER_BANK];
+}
+
 export type BankFormValues = {
   /** A name from BANKS, or OTHER_BANK. */
   bank: string;

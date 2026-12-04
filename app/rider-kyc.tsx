@@ -1,12 +1,16 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Bike, Palette, RectangleHorizontal, UserRound } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { KycStatusCard } from '@/components/KycStatusCard';
 import { PhotoField } from '@/components/PhotoField';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
+import { Banner } from '@/components/ui/Banner';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { SkeletonCard } from '@/components/ui/Skeleton';
 import { colors, spacing } from '@/constants/theme';
 import {
   canEditKyc,
@@ -41,7 +45,8 @@ export default function RiderKycScreen() {
   if (loading) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.primary} />
+        <SkeletonCard />
+        <SkeletonCard />
       </Screen>
     );
   }
@@ -49,8 +54,9 @@ export default function RiderKycScreen() {
   if (error) {
     return (
       <Screen>
-        <Text style={styles.error}>{error}</Text>
-        <Button title="Try again" onPress={reload} />
+        <Banner tone="danger" title={error}>
+          <Button title="Try again" variant="secondary" onPress={reload} />
+        </Banner>
       </Screen>
     );
   }
@@ -137,19 +143,22 @@ function KycForm({ details }: { details: RiderDetails | null }) {
 
   return (
     <Screen>
-      <Text style={styles.title}>{resubmitting ? 'Fix and resubmit' : 'Rider verification'}</Text>
-      <Text style={styles.body}>
-        An admin checks these details by hand before you can go online. Use clear, well-lit photos.
-      </Text>
+      <View style={styles.intro}>
+        <Text variant="title1" style={styles.ink} accessibilityRole="header">
+          {resubmitting ? 'Fix and resubmit' : 'Rider verification'}
+        </Text>
+        <Text style={styles.body}>
+          An admin checks these details by hand before you can go online. Use clear, well-lit photos.
+        </Text>
+      </View>
       {resubmitting && details?.rejection_reason ? (
-        <View style={styles.reasonBox}>
-          <Text style={styles.reasonLabel}>Why it was not approved</Text>
-          <Text style={styles.reason}>{details.rejection_reason}</Text>
-        </View>
+        <Banner tone="danger" title="Why it was not approved" message={details.rejection_reason} />
       ) : null}
 
+      <SectionHeader title="About you" />
       <TextField
         label="Full name (as on your ID)"
+        icon={UserRound}
         value={values.fullName}
         onChangeText={(t) => update('fullName', t)}
         autoCapitalize="words"
@@ -157,6 +166,7 @@ function KycForm({ details }: { details: RiderDetails | null }) {
         error={errors.fullName}
       />
 
+      <SectionHeader title="Photos" />
       <PhotoField
         label="ID photo (front)"
         hint="Your NIN slip, voter's card, driver's licence or international passport. All four corners visible."
@@ -177,9 +187,10 @@ function KycForm({ details }: { details: RiderDetails | null }) {
         disabled={submitting}
       />
 
-      <Text style={styles.section}>Your bike</Text>
+      <SectionHeader title="Your bike" />
       <TextField
         label="Make and model"
+        icon={Bike}
         value={values.bikeMakeModel}
         onChangeText={(t) => update('bikeMakeModel', t)}
         placeholder="e.g. Bajaj Boxer 150"
@@ -188,6 +199,7 @@ function KycForm({ details }: { details: RiderDetails | null }) {
       />
       <TextField
         label="Colour"
+        icon={Palette}
         value={values.bikeColour}
         onChangeText={(t) => update('bikeColour', t)}
         placeholder="e.g. Red"
@@ -196,6 +208,7 @@ function KycForm({ details }: { details: RiderDetails | null }) {
       />
       <TextField
         label="Plate number"
+        icon={RectangleHorizontal}
         value={values.plateNumber}
         onChangeText={(t) => update('plateNumber', t)}
         placeholder="e.g. EDE 123 AA"
@@ -204,8 +217,9 @@ function KycForm({ details }: { details: RiderDetails | null }) {
         error={errors.plateNumber}
       />
 
-      {formError ? <Text style={styles.error}>{formError}</Text> : null}
+      {formError ? <Banner tone="danger" title={formError} /> : null}
       <Button
+        size="rider"
         title={uploading ? 'Waiting for photos to upload…' : resubmitting ? 'Resubmit for review' : 'Submit for review'}
         onPress={submit}
         loading={submitting}
@@ -216,11 +230,7 @@ function KycForm({ details }: { details: RiderDetails | null }) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  body: { fontSize: 15, color: colors.muted },
-  section: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: spacing.sm },
-  reasonBox: { backgroundColor: colors.dangerTint, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
-  reasonLabel: { fontSize: 13, fontWeight: '700', color: colors.danger, textTransform: 'uppercase' },
-  reason: { fontSize: 16, color: colors.danger },
-  error: { color: colors.danger, fontSize: 14 },
+  intro: { gap: spacing.s2 },
+  ink: { color: colors.ink },
+  body: { fontSize: 15, lineHeight: 22, color: colors.inkMuted },
 });

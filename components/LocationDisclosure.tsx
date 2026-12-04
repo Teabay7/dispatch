@@ -1,7 +1,9 @@
+import { MapPin } from 'lucide-react-native';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { colors, spacing } from '@/constants/theme';
+import { Icon } from '@/components/ui/Icon';
+import { colors, radius, shadow, spacing } from '@/constants/theme';
 import { LOCATION_DISCLOSURE } from '@/lib/riderOnline';
 import { Text } from '@/components/ui/Text';
 
@@ -21,9 +23,13 @@ export function LocationDisclosure({ visible, onAnswer, infoOnly = false }: Loca
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => onAnswer(false)}>
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+        <View style={styles.scrim} />
+        <View style={[styles.sheet, shadow.sheet]}>
           <ScrollView contentContainerStyle={styles.content}>
-            <Text style={styles.title} accessibilityRole="header">
+            <View style={styles.iconTile}>
+              <Icon icon={MapPin} size={24} color={colors.adire} />
+            </View>
+            <Text variant="title2" style={styles.title} accessibilityRole="header">
               {LOCATION_DISCLOSURE.title}
             </Text>
             {LOCATION_DISCLOSURE.paragraphs.map((p) => (
@@ -36,8 +42,8 @@ export function LocationDisclosure({ visible, onAnswer, infoOnly = false }: Loca
             <Button title="Close" variant="secondary" onPress={() => onAnswer(false)} />
           ) : (
             <View style={styles.actions}>
-              <Button title={LOCATION_DISCLOSURE.accept} onPress={() => onAnswer(true)} />
-              <Button title={LOCATION_DISCLOSURE.decline} variant="secondary" onPress={() => onAnswer(false)} />
+              <Button title={LOCATION_DISCLOSURE.accept} size="rider" onPress={() => onAnswer(true)} />
+              <Button title={LOCATION_DISCLOSURE.decline} variant="ghost" onPress={() => onAnswer(false)} />
             </View>
           )}
         </View>
@@ -47,10 +53,26 @@ export function LocationDisclosure({ visible, onAnswer, infoOnly = false }: Loca
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.lg },
-  sheet: { backgroundColor: colors.background, borderRadius: 16, padding: spacing.lg, gap: spacing.md, maxHeight: '90%' },
-  content: { gap: spacing.md },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
-  body: { fontSize: 16, lineHeight: 22, color: colors.text },
-  actions: { gap: spacing.sm },
+  backdrop: { flex: 1, justifyContent: 'center', padding: spacing.s4 },
+  // A deep-brand scrim from the tokens, dimmed with opacity.
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.adireDeep, opacity: 0.6 },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.s5,
+    gap: spacing.s4,
+    maxHeight: '90%',
+  },
+  content: { gap: spacing.s3 },
+  iconTile: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.adireTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: { color: colors.ink },
+  body: { fontSize: 16, lineHeight: 24, color: colors.ink },
+  actions: { gap: spacing.s2 },
 });

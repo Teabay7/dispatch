@@ -5,8 +5,10 @@ import {
   bankCardState,
   chosenBankName,
   cleanAccountNumber,
+  filterBanks,
   friendlyBankError,
   maskAccountNumber,
+  BANKS,
   OTHER_BANK,
   validateBankForm,
   type BankAccountRow,
@@ -70,4 +72,19 @@ test('friendlyBankError: known messages pass, unknown text is never echoed', () 
   assert.doesNotMatch(leaked, /0123456789/);
   assert.match(leaked, /could not save/);
   assert.match(friendlyBankError(undefined), /could not save/);
+});
+
+test('filterBanks with no search lists every bank, then Other', () => {
+  assert.deepEqual(filterBanks(''), [...BANKS, OTHER_BANK]);
+  assert.deepEqual(filterBanks('   '), [...BANKS, OTHER_BANK]);
+});
+
+test('filterBanks matches any part of the name, ignoring case and extra spaces', () => {
+  assert.deepEqual(filterBanks('access'), ['Access Bank', OTHER_BANK]);
+  assert.deepEqual(filterBanks('  ACCESS   bank '), ['Access Bank', OTHER_BANK]);
+  assert.ok(filterBanks('bank').every((b) => b === OTHER_BANK || b.toLowerCase().includes('bank')));
+});
+
+test('filterBanks keeps Other when nothing matches', () => {
+  assert.deepEqual(filterBanks('zzz no such bank'), [OTHER_BANK]);
 });

@@ -1,12 +1,16 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Hash, UserRound } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BankPicker } from '@/components/BankPicker';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors, spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { SkeletonCard } from '@/components/ui/Skeleton';
+import { colors, spacing, type } from '@/constants/theme';
 import {
   chosenBankName,
   cleanAccountNumber,
@@ -43,12 +47,14 @@ export default function RiderBankScreen() {
     return (
       <Screen>
         {bank.error ? (
-          <>
-            <Text style={styles.error}>{bank.error}</Text>
-            <Button title="Try again" onPress={bank.reload} />
-          </>
+          <Banner tone="danger" title={bank.error}>
+            <Button title="Try again" variant="secondary" onPress={bank.reload} />
+          </Banner>
         ) : (
-          <ActivityIndicator color={colors.primary} />
+          <>
+            <SkeletonCard />
+            <SkeletonCard />
+          </>
         )}
       </Screen>
     );
@@ -86,19 +92,24 @@ export default function RiderBankScreen() {
 
   return (
     <Screen>
-      <Text style={styles.title}>{current ? 'Change bank account' : 'Your bank account'}</Text>
-      <Text style={styles.body}>
-        Customers pay you directly into this account when you deliver. It must be in your own name, as on your ID. An
-        admin checks it before you can go online.
-      </Text>
+      <View style={styles.intro}>
+        <Text variant="title1" style={styles.ink} accessibilityRole="header">
+          {current ? 'Change bank account' : 'Your bank account'}
+        </Text>
+        <Text style={styles.body}>
+          Customers pay you directly into this account when you deliver. It must be in your own name, as on your ID. An
+          admin checks it before you can go online.
+        </Text>
+      </View>
       {current ? (
-        <View style={styles.notice}>
-          <Text style={styles.noticeText}>
-            Customers keep paying into {current.bank_name} {maskAccountNumber(current.account_number)} until the new
-            account is approved. Dispatch may phone you to confirm the change.
-          </Text>
-        </View>
+        <Banner
+          tone="warn"
+          title="Your current account stays in use"
+          message={`Customers keep paying into ${current.bank_name} ${maskAccountNumber(current.account_number)} until the new account is approved. Dispatch may phone you to confirm the change.`}
+        />
       ) : null}
+
+      <SectionHeader title="Account details" />
 
       <BankPicker value={values.bank} onChange={(b) => update('bank', b)} error={errors.bank} disabled={submitting} />
       {values.bank === OTHER_BANK ? (
@@ -113,6 +124,8 @@ export default function RiderBankScreen() {
 
       <TextField
         label="Account number (10 digits)"
+        icon={Hash}
+        style={styles.accountNumber}
         value={values.accountNumber}
         onChangeText={(t) => update('accountNumber', t)}
         keyboardType="number-pad"
@@ -123,6 +136,7 @@ export default function RiderBankScreen() {
       />
       <TextField
         label="Account name (as your bank shows it)"
+        icon={UserRound}
         value={values.accountName}
         onChangeText={(t) => update('accountName', t)}
         autoCapitalize="characters"
@@ -130,17 +144,16 @@ export default function RiderBankScreen() {
         error={errors.accountName}
       />
 
-      {formError ? <Text style={styles.error}>{formError}</Text> : null}
-      <Button title="Submit for review" onPress={submit} loading={submitting} />
-      <Button title="Not now" variant="secondary" onPress={goHome} disabled={submitting} />
+      {formError ? <Banner tone="danger" title={formError} /> : null}
+      <Button title="Submit for review" size="rider" onPress={submit} loading={submitting} />
+      <Button title="Not now" variant="ghost" onPress={goHome} disabled={submitting} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  body: { fontSize: 15, color: colors.muted },
-  notice: { backgroundColor: colors.warnTint, borderRadius: 8, padding: spacing.sm },
-  noticeText: { fontSize: 14, color: colors.warn },
-  error: { color: colors.danger, fontSize: 14 },
+  intro: { gap: spacing.s2 },
+  ink: { color: colors.ink },
+  body: { fontSize: 15, lineHeight: 22, color: colors.inkMuted },
+  accountNumber: { ...type.code, fontSize: 20, lineHeight: 26, letterSpacing: 2 },
 });
