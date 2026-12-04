@@ -7,7 +7,10 @@ import {
   distanceFromYou,
   formatCountdown,
   friendlyDispatchError,
+  jobProgress,
+  jobStatusPill,
   jobStep,
+  JOB_STEPS,
   mapsUrl,
   nextJobAction,
   offerSecondsLeft,
@@ -90,4 +93,24 @@ test('maps link and friendly errors', () => {
   assert.equal(mapsUrl(7.7377, 4.436), 'https://www.google.com/maps/search/?api=1&query=7.737700,4.436000');
   assert.equal(friendlyDispatchError('This offer has expired'), 'This offer has expired.');
   assert.match(friendlyDispatchError('duplicate key ... 2348031234567'), /Something went wrong/);
+});
+
+test('jobProgress follows the job, then the payment step after pickup', () => {
+  assert.equal(jobProgress('accepted', 'ended'), 0);
+  assert.equal(jobProgress('arrived', 'ended'), 1);
+  assert.equal(jobProgress('picked_up', 'to_dropoff'), 2);
+  assert.equal(jobProgress('picked_up', 'awaiting_payment'), 3);
+  assert.equal(jobProgress('picked_up', 'handover'), 4);
+  assert.equal(JOB_STEPS[4].label, 'Paid');
+});
+
+test('jobProgress has no step once the job has ended', () => {
+  assert.equal(jobProgress('ended', 'ended'), null);
+});
+
+test('jobStatusPill says how the job stands', () => {
+  assert.deepEqual(jobStatusPill('accepted', 'accepted'), { label: 'In progress', tone: 'info' });
+  assert.deepEqual(jobStatusPill('ended', 'completed'), { label: 'Delivered', tone: 'success' });
+  assert.deepEqual(jobStatusPill('ended', 'payment_failed'), { label: 'Unpaid', tone: 'danger' });
+  assert.deepEqual(jobStatusPill('ended', 'cancelled_by_rider'), { label: 'Ended', tone: 'warn' });
 });

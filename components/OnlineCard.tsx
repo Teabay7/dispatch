@@ -1,7 +1,11 @@
+import { Radio, ShieldCheck } from 'lucide-react-native';
 import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { colors, spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
+import { colors, radius, spacing } from '@/constants/theme';
 import {
   locationAccessMessage,
   type AccessAction,
@@ -52,57 +56,69 @@ export function OnlineCard({
   const accessHelp = access ? locationAccessMessage(access) : null;
 
   return (
-    <View style={[styles.card, online ? styles.onlineCard : null]}>
+    <Card style={online ? styles.onlineCard : undefined}>
       <View style={styles.row}>
+        <View style={[styles.dot, online ? styles.dotOnline : styles.dotOffline]} />
         <View style={styles.titleBlock}>
-          <Text style={styles.eyebrow}>Rider status</Text>
-          <Text style={styles.title}>{online ? 'You are online' : 'You are offline'}</Text>
+          <Text variant="label" style={styles.muted}>
+            Rider status
+          </Text>
+          <Text variant="title2" style={styles.ink}>
+            {online ? 'You are online' : 'You are offline'}
+          </Text>
         </View>
         {busy ? (
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.adire} />
         ) : (
           <Switch
             value={online}
             onValueChange={onToggle}
             accessibilityLabel={online ? 'Go offline' : 'Go online'}
-            trackColor={{ true: colors.success }}
+            trackColor={{ true: colors.success, false: colors.lineStrong }}
+            thumbColor={colors.surface}
+            style={styles.switch}
           />
         )}
       </View>
 
       {online ? (
         <>
-          <Text style={styles.body}>
-            {lastSentAt ? `Sharing your location · last sent ${formatTime(lastSentAt)}` : 'Sharing your location…'}
-          </Text>
+          <View style={styles.sentLine}>
+            <Icon icon={Radio} size={16} color={colors.success} />
+            <Text style={styles.sentText}>
+              {lastSentAt ? `Sharing your location · last sent ${formatTime(lastSentAt)}` : 'Sharing your location…'}
+            </Text>
+          </View>
           {mode === 'background' ? (
-            <Text style={styles.muted}>
+            <Text style={styles.caption}>
               Sharing continues with your screen off or the app in the background. A Dispatch notification stays on your
               phone while you are online, and new requests arrive as notifications.
             </Text>
           ) : (
             // Foreground only: this notice must stay visible (docs/rider-online-location.md).
-            <View style={styles.notice}>
-              <Text style={styles.noticeText}>
-                Keep Dispatch open while you are online. Right now Dispatch shares your location only while the app is
-                open on your screen. If you close it, lock your phone or switch apps, Dispatch stops sharing your location
-                and sets you offline after a few minutes.
-              </Text>
+            <Banner
+              tone="warn"
+              title="Keep Dispatch open while you are online"
+              message="Right now Dispatch shares your location only while the app is open on your screen. If you close it, lock your phone or switch apps, Dispatch stops sharing your location and sets you offline after a few minutes."
+            >
               {backgroundOff ? (
                 <Button title="Share in background" variant="secondary" onPress={onShareInBackground} />
               ) : null}
-            </View>
+            </Banner>
           )}
           {battery ? (
-            <View style={styles.battery}>
-              <Text style={styles.batteryText}>{battery.message}</Text>
-              {battery.tips.map((tip) => (
-                <Text key={tip} style={styles.tip}>
-                  • {tip}
-                </Text>
-              ))}
+            <Banner tone="warn" title={battery.message}>
+              {battery.tips.length > 0 ? (
+                <View style={styles.tips}>
+                  {battery.tips.map((tip) => (
+                    <Text key={tip} style={styles.tip}>
+                      • {tip}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
               <Button title="Open battery settings" variant="secondary" onPress={onOpenBatterySettings} />
-            </View>
+            </Banner>
           ) : null}
         </>
       ) : (
@@ -113,25 +129,23 @@ export function OnlineCard({
       )}
 
       {online && sendFailing ? (
-        <Text style={styles.warning}>No connection. We will keep trying; you may be set offline if it lasts.</Text>
+        <Banner tone="warn" title="No connection. We will keep trying; you may be set offline if it lasts." />
       ) : null}
       {online && noFix && !sendFailing ? (
-        <Text style={styles.warning}>
-          We cannot get your location. Check that location is on, or you will be set offline in a few minutes.
-        </Text>
+        <Banner
+          tone="warn"
+          title="We cannot get your location. Check that location is on, or you will be set offline in a few minutes."
+        />
       ) : null}
 
       {accessHelp ? (
-        <View style={styles.help}>
-          <Text style={styles.errorText}>{accessHelp.message}</Text>
+        <Banner tone="danger" title={accessHelp.message}>
           <Button title={accessHelp.actionLabel} variant="secondary" onPress={() => onFixAccess(accessHelp.action)} />
-        </View>
+        </Banner>
       ) : null}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-      <Text style={styles.link} accessibilityRole="link" onPress={onShowDisclosure}>
-        What location we share, and when
-      </Text>
-    </View>
+      {error ? <Banner tone="danger" title={error} /> : null}
+      <Button title="What location we share, and when" variant="ghost" icon={ShieldCheck} onPress={onShowDisclosure} />
+    </Card>
   );
 }
 
@@ -140,21 +154,28 @@ function formatTime(ms: number): string {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
-  onlineCard: { borderWidth: 1, borderColor: colors.success },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  titleBlock: { flex: 1, gap: spacing.xs },
-  eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
-  body: { fontSize: 15, color: colors.text },
-  notice: { backgroundColor: colors.warnTint, borderRadius: 8, padding: spacing.sm },
-  noticeText: { fontSize: 14, color: colors.warn },
-  warning: { fontSize: 14, color: colors.warn },
-  help: { gap: spacing.sm },
-  muted: { fontSize: 14, color: colors.muted },
-  battery: { backgroundColor: colors.warnTint, borderRadius: 8, padding: spacing.sm, gap: spacing.xs },
-  batteryText: { fontSize: 14, color: colors.warn },
-  tip: { fontSize: 13, color: colors.warn },
-  link: { fontSize: 14, fontWeight: '600', color: colors.primary },
-  errorText: { fontSize: 14, color: colors.danger },
+  onlineCard: { borderWidth: 2, borderColor: colors.success },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.s3 },
+  dot: { width: 12, height: 12, borderRadius: 6 },
+  dotOnline: { backgroundColor: colors.success },
+  dotOffline: { backgroundColor: colors.lineStrong },
+  titleBlock: { flex: 1, gap: 2 },
+  switch: { transform: [{ scale: 1.2 }] },
+  ink: { color: colors.ink },
+  muted: { color: colors.inkMuted },
+  body: { fontSize: 15, lineHeight: 22, color: colors.ink },
+  caption: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
+  sentLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s2,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.successTint,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.s3,
+    paddingVertical: spacing.s1,
+  },
+  sentText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.success },
+  tips: { gap: spacing.s1 },
+  tip: { fontSize: 14, lineHeight: 20, color: colors.ink },
 });

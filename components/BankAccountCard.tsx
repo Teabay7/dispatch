@@ -1,7 +1,12 @@
+import { Landmark } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { colors, spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
+import { StatusPill, type Tone } from '@/components/ui/StatusPill';
+import { colors, radius, spacing } from '@/constants/theme';
 import { maskAccountNumber, type BankAccountRow, type BankCardState } from '@/lib/bankAccount';
 import { Text } from '@/components/ui/Text';
 
@@ -10,27 +15,38 @@ type BankAccountCardProps = {
   onOpenForm: () => void;
 };
 
+const PILLS: Record<BankCardState['kind'], { label: string; tone: Tone }> = {
+  none: { label: 'Not added', tone: 'warn' },
+  pending: { label: 'In review', tone: 'info' },
+  rejected: { label: 'Not approved', tone: 'danger' },
+  revoked: { label: 'Removed', tone: 'danger' },
+  verified: { label: 'Verified', tone: 'success' },
+};
+
 /** The rider's receiving account on home. Numbers are always shown masked here. */
 export function BankAccountCard({ state, onOpenForm }: BankAccountCardProps) {
-  const alert = state.kind === 'rejected' || state.kind === 'revoked';
-
   return (
-    <View style={[styles.card, alert ? styles.alert : null]}>
-      <Text style={styles.eyebrow}>Where customers pay you</Text>
+    <Card>
+      <View style={styles.header}>
+        <Text variant="label" style={styles.muted}>
+          Where customers pay you
+        </Text>
+        <StatusPill tone={PILLS[state.kind].tone} label={PILLS[state.kind].label} />
+      </View>
 
       {state.kind === 'none' ? (
         <>
-          <Text style={styles.title}>Add your bank account</Text>
+          <Text variant="headline" style={styles.ink}>Add your bank account</Text>
           <Text style={styles.body}>
             Customers pay you straight into this account at delivery. An admin checks it before you can go online.
           </Text>
-          <Button title="Add bank account" onPress={onOpenForm} />
+          <Button title="Add bank account" icon={Landmark} onPress={onOpenForm} />
         </>
       ) : null}
 
       {state.kind === 'pending' ? (
         <>
-          <Text style={styles.title}>Bank account under review</Text>
+          <Text variant="headline" style={styles.ink}>Bank account under review</Text>
           <AccountLine account={state.pending} />
           <Text style={styles.body}>
             An admin will check that the account is in your name. You can go online once it is approved.
@@ -41,20 +57,18 @@ export function BankAccountCard({ state, onOpenForm }: BankAccountCardProps) {
 
       {state.kind === 'rejected' ? (
         <>
-          <Text style={styles.title}>Bank account not approved</Text>
+          <Text variant="headline" style={styles.ink}>Bank account not approved</Text>
           <AccountLine account={state.latest} />
-          <Text style={styles.reasonLabel}>Reason</Text>
-          <Text style={styles.reason}>{state.latest.reason}</Text>
+          <Banner tone="danger" title="Reason" message={state.latest.reason ?? undefined} />
           <Button title="Add another account" onPress={onOpenForm} />
         </>
       ) : null}
 
       {state.kind === 'revoked' ? (
         <>
-          <Text style={styles.title}>Bank account removed</Text>
+          <Text variant="headline" style={styles.ink}>Bank account removed</Text>
           <AccountLine account={state.latest} />
-          <Text style={styles.reasonLabel}>Reason</Text>
-          <Text style={styles.reason}>{state.latest.reason}</Text>
+          <Banner tone="danger" title="Reason" message={state.latest.reason ?? undefined} />
           <Text style={styles.body}>You cannot go online until a new account is approved.</Text>
           <Button title="Add a new account" onPress={onOpenForm} />
         </>
@@ -70,35 +84,47 @@ export function BankAccountCard({ state, onOpenForm }: BankAccountCardProps) {
             </Text>
           ) : null}
           {state.rejectedChange ? (
-            <Text style={styles.reason}>Your account change was not approved: {state.rejectedChange.reason}</Text>
+            <Banner
+              tone="danger"
+              title="Your account change was not approved"
+              message={state.rejectedChange.reason ?? undefined}
+            />
           ) : null}
           <Button title="Change bank account" variant="secondary" onPress={onOpenForm} />
         </>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 function AccountLine({ account }: { account: BankAccountRow }) {
   return (
     <View style={styles.accountLine}>
-      <Text style={styles.accountMain}>
-        {account.bank_name} · {maskAccountNumber(account.account_number)}
-      </Text>
-      <Text style={styles.accountName}>{account.account_name}</Text>
+      <Icon icon={Landmark} size={20} color={colors.adire} />
+      <View style={styles.accountText}>
+        <Text style={styles.accountMain}>
+          {account.bank_name} · {maskAccountNumber(account.account_number)}
+        </Text>
+        <Text style={styles.accountName}>{account.account_name}</Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
-  alert: { backgroundColor: colors.dangerTint, borderWidth: 1, borderColor: colors.dangerTint },
-  eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
-  body: { fontSize: 15, color: colors.text },
-  accountLine: { gap: 2 },
-  accountMain: { fontSize: 17, fontWeight: '600', color: colors.text },
-  accountName: { fontSize: 15, color: colors.muted },
-  reasonLabel: { fontSize: 13, fontWeight: '700', color: colors.danger, textTransform: 'uppercase' },
-  reason: { fontSize: 15, color: colors.danger },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.s3 },
+  ink: { color: colors.ink },
+  muted: { color: colors.inkMuted },
+  body: { fontSize: 15, lineHeight: 22, color: colors.ink },
+  accountLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s3,
+    backgroundColor: colors.surfaceSunken,
+    borderRadius: radius.md,
+    padding: spacing.s3,
+  },
+  accountText: { flex: 1, gap: 2 },
+  accountMain: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink, fontVariant: ['tabular-nums'] },
+  accountName: { fontSize: 14, lineHeight: 20, color: colors.inkMuted },
 });

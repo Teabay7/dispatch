@@ -1,13 +1,26 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Navigation, Package, PhoneCall, UserRound } from 'lucide-react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { RiderPaymentPanel } from '@/components/RiderPaymentPanel';
+import { RouteSummary } from '@/components/RouteSummary';
 import { Screen } from '@/components/Screen';
-import { colors, spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
+import { ListRow } from '@/components/ui/ListRow';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { SkeletonCard } from '@/components/ui/Skeleton';
+import { StatusPill } from '@/components/ui/StatusPill';
+import { Timeline } from '@/components/ui/Timeline';
+import { colors, radius, spacing, touch } from '@/constants/theme';
 import { formatNaira } from '@/lib/commission';
 import {
+  JOB_STEPS,
+  jobProgress,
+  jobStatusPill,
   jobStep,
   mapsUrl,
   nextJobAction,
@@ -81,7 +94,8 @@ export default function RiderJobScreen() {
   if (!loaded) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.primary} />
+        <SkeletonCard />
+        <SkeletonCard />
       </Screen>
     );
   }
@@ -89,7 +103,7 @@ export default function RiderJobScreen() {
   if (!job) {
     return (
       <Screen>
-        <Text style={styles.body}>This job is no longer assigned to you.</Text>
+        <Banner tone="warn" title="This job is no longer assigned to you." />
         <Button title="Back to home" variant="secondary" onPress={() => router.replace('/')} />
       </Screen>
     );
@@ -98,6 +112,8 @@ export default function RiderJobScreen() {
   const step = jobStep(job.status, job.arrived_pickup_at);
   const delivery = riderDeliveryStep(job.status, job.payment_status);
   const action = nextJobAction(step);
+  const progress = jobProgress(step, delivery);
+  const pill = jobStatusPill(step, job.status);
 
   async function doAction() {
     if (!job || !action) return;
@@ -141,43 +157,70 @@ export default function RiderJobScreen() {
 
   return (
     <Screen>
-      <View style={styles.card}>
-        <Text style={styles.eyebrow}>Your job</Text>
-        <Text style={styles.title}>{jobTitle(step, delivery, job.status)}</Text>
-        <Steps step={step} delivery={delivery} />
-        <Text style={styles.price}>{formatNaira(job.price_kobo)}</Text>
-        {job.distance_m ? <Text style={styles.muted}>Trip {formatDistance(job.distance_m)}</Text> : null}
-      </View>
+      <Card>
+        <View style={styles.header}>
+          <Text variant="label" style={styles.muted}>
+            Your job
+          </Text>
+          <StatusPill tone={pill.tone} label={pill.label} />
+        </View>
+        <Text variant="title2" style={styles.ink} accessibilityRole="header">
+          {jobTitle(step, delivery, job.status)}
+        </Text>
+        {progress !== null ? <Timeline steps={[...JOB_STEPS]} current={progress} /> : null}
+        <View style={styles.fare}>
+          <Text variant="money" style={styles.ink}>
+            {formatNaira(job.price_kobo)}
+          </Text>
+          {job.distance_m ? <Text style={styles.caption}>Trip {formatDistance(job.distance_m)}</Text> : null}
+        </View>
+      </Card>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>Pickup</Text>
-        <Text style={styles.body}>{job.pickup_address}</Text>
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(mapsUrl(job.pickup_lat, job.pickup_lng))}>
-          <Text style={styles.link}>Open pickup in Maps</Text>
-        </Pressable>
-        <Text style={styles.label}>Drop-off</Text>
-        <Text style={styles.body}>{job.dropoff_address}</Text>
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(mapsUrl(job.dropoff_lat, job.dropoff_lng))}>
-          <Text style={styles.link}>Open drop-off in Maps</Text>
-        </Pressable>
+      {action ? <Button title={action.label} size="rider" onPress={doAction} loading={busy} /> : null}
+
+      <SectionHeader title="Route" />
+      <Card>
+        <RouteSummary from={job.pickup_address} to={job.dropoff_address} labels={['Pickup', 'Drop-off']} />
+        <View style={styles.mapButtons}>
+          <Button
+            title="Open pickup in Maps"
+            icon={Navigation}
+            variant="secondary"
+            onPress={() => Linking.openURL(mapsUrl(job.pickup_lat, job.pickup_lng))}
+          />
+          <Button
+            title="Open drop-off in Maps"
+            icon={Navigation}
+            variant="secondary"
+            onPress={() => Linking.openURL(mapsUrl(job.dropoff_lat, job.dropoff_lng))}
+          />
+        </View>
         {job.package_description ? (
-          <>
-            <Text style={styles.label}>Package</Text>
-            <Text style={styles.body}>{job.package_description}</Text>
-          </>
+          <ListRow icon={Package} title={job.package_description} subtitle="Package" divider={false} />
         ) : null}
-      </View>
+      </Card>
 
       {contact ? (
-        <View style={styles.card}>
-          <Text style={styles.label}>Customer</Text>
-          <ContactLine name={contact.customer_name ?? 'Customer'} phone={contact.customer_phone} onCall={call} />
-          <Text style={styles.label}>Receiver</Text>
-          <ContactLine name={contact.receiver_name ?? 'Receiver'} phone={contact.receiver_phone} onCall={call} />
-        </View>
+        <>
+          <SectionHeader title="Contacts" />
+          <Card>
+            <ContactLine
+              role="Customer"
+              name={contact.customer_name ?? 'Customer'}
+              phone={contact.customer_phone}
+              onCall={call}
+              divider
+            />
+            <ContactLine
+              role="Receiver"
+              name={contact.receiver_name ?? 'Receiver'}
+              phone={contact.receiver_phone}
+              onCall={call}
+            />
+          </Card>
+        </>
       ) : null}
 
-      {action ? <Button title={action.label} onPress={doAction} loading={busy} /> : null}
       <RiderPaymentPanel
         orderId={job.id}
         status={job.status}
@@ -188,36 +231,47 @@ export default function RiderJobScreen() {
         onChanged={reload}
       />
       {job.status === 'delivered' || job.status === 'completed' ? (
-        <View style={styles.card}>
-          <Text style={styles.body}>
-            Delivered. You keep the full {formatNaira(job.price_kobo)}; this trip counts towards your commission cycle.
-          </Text>
+        <Banner
+          tone="success"
+          title="Delivered"
+          message={`You keep the full ${formatNaira(job.price_kobo)}; this trip counts towards your commission cycle.`}
+        >
           <Button title="Back to home" onPress={() => router.replace('/')} />
-        </View>
+        </Banner>
       ) : job.status === 'payment_failed' ? (
-        <View style={styles.card}>
-          <Text style={styles.body}>
-            Marked unpaid. Take the package back to the pickup point. If the customer pays later, Dispatch will record it.
-          </Text>
+        <Banner
+          tone="danger"
+          title="Marked unpaid"
+          message="Take the package back to the pickup point. If the customer pays later, Dispatch will record it."
+        >
           <Button title="Back to home" onPress={() => router.replace('/')} />
-        </View>
+        </Banner>
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Banner tone="danger" title={error} /> : null}
 
       {riderCanCancel(step) ? (
         choosingReason ? (
-          <View style={styles.card}>
-            <Text style={styles.label}>Why are you cancelling?</Text>
-            {RIDER_CANCEL_REASONS.map((r) => (
-              <Button key={r.code} title={r.label} variant="secondary" onPress={() => confirmCancel(r.code)} disabled={busy} />
-            ))}
-            <Button title="Back" variant="secondary" onPress={() => setChoosingReason(false)} />
-          </View>
+          <Card tone="sunken">
+            <Text variant="headline" style={styles.ink}>
+              Why are you cancelling?
+            </Text>
+            <View>
+              {RIDER_CANCEL_REASONS.map((r, i) => (
+                <ListRow
+                  key={r.code}
+                  title={r.label}
+                  onPress={busy ? undefined : () => confirmCancel(r.code)}
+                  divider={i < RIDER_CANCEL_REASONS.length - 1}
+                />
+              ))}
+            </View>
+            <Button title="Back" variant="ghost" onPress={() => setChoosingReason(false)} />
+          </Card>
         ) : (
-          <Button title="Cancel this job" variant="secondary" onPress={() => setChoosingReason(true)} disabled={busy} />
+          <Button title="Cancel this job" variant="danger" onPress={() => setChoosingReason(true)} disabled={busy} />
         )
       ) : step === 'picked_up' ? (
-        <Text style={styles.muted}>After pickup, only Dispatch support can cancel this job.</Text>
+        <Text style={styles.caption}>After pickup, only Dispatch support can cancel this job.</Text>
       ) : null}
     </Screen>
   );
@@ -236,38 +290,33 @@ function jobTitle(step: JobStep, delivery: RiderDeliveryStep, status: OrderStatu
   return 'Job ended';
 }
 
-function Steps({ step, delivery }: { step: JobStep; delivery: RiderDeliveryStep }) {
-  const order = ['accepted', 'arrived', 'picked_up', 'at_dropoff', 'paid'] as const;
-  const labels = { accepted: 'Accepted', arrived: 'At pickup', picked_up: 'Picked up', at_dropoff: 'At drop-off', paid: 'Paid' };
-  const key =
-    step === 'picked_up' && delivery === 'awaiting_payment'
-      ? 'at_dropoff'
-      : step === 'picked_up' && delivery === 'handover'
-        ? 'paid'
-        : step;
-  const current = order.indexOf(key as (typeof order)[number]);
-  return (
-    <View style={styles.steps}>
-      {order.map((s, i) => (
-        <Text key={s} style={[styles.step, i <= current ? styles.stepDone : null]}>
-          {i <= current ? '● ' : '○ '}
-          {labels[s]}
-        </Text>
-      ))}
-    </View>
-  );
-}
+type ContactLineProps = {
+  role: string;
+  name: string;
+  phone: string | null;
+  onCall: (p: string | null) => void;
+  divider?: boolean;
+};
 
-function ContactLine({ name, phone, onCall }: { name: string; phone: string | null; onCall: (p: string | null) => void }) {
+function ContactLine({ role, name, phone, onCall, divider = false }: ContactLineProps) {
   return (
-    <View style={styles.contact}>
-      <Text style={styles.body}>
-        {name}
-        {phone ? ` · ${formatNigerianPhone(phone)}` : ''}
-      </Text>
+    <View style={[styles.contact, divider && styles.contactDivider]}>
+      <Icon icon={UserRound} size={20} color={colors.inkMuted} />
+      <View style={styles.contactText}>
+        <Text style={styles.contactName}>{name}</Text>
+        <Text style={styles.caption}>
+          {role}
+          {phone ? ` · ${formatNigerianPhone(phone)}` : ''}
+        </Text>
+      </View>
       {phone ? (
-        <Pressable accessibilityRole="button" onPress={() => onCall(phone)}>
-          <Text style={styles.link}>Call</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Call ${role.toLowerCase()}`}
+          onPress={() => onCall(phone)}
+          style={({ pressed }) => [styles.callButton, pressed && styles.pressed]}
+        >
+          <Icon icon={PhoneCall} size={20} color={colors.onAdire} />
         </Pressable>
       ) : null}
     </View>
@@ -275,17 +324,23 @@ function ContactLine({ name, phone, onCall }: { name: string; phone: string | nu
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
-  eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text },
-  price: { fontSize: 22, fontWeight: '700', color: colors.text, marginTop: spacing.xs },
-  label: { fontSize: 12, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', marginTop: spacing.sm },
-  body: { fontSize: 15, color: colors.text },
-  muted: { fontSize: 13, color: colors.muted },
-  link: { fontSize: 15, fontWeight: '600', color: colors.primary },
-  error: { fontSize: 14, color: colors.danger },
-  steps: { flexDirection: 'row', gap: spacing.md, flexWrap: 'wrap' },
-  step: { fontSize: 14, color: colors.muted },
-  stepDone: { color: colors.success, fontWeight: '700' },
-  contact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  ink: { color: colors.ink },
+  muted: { color: colors.inkMuted },
+  caption: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
+  fare: { gap: 2 },
+  mapButtons: { gap: spacing.s2 },
+  contact: { flexDirection: 'row', alignItems: 'center', gap: spacing.s3, minHeight: touch.rider, paddingVertical: spacing.s2 },
+  contactDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  contactText: { flex: 1, gap: 2 },
+  contactName: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
+  callButton: {
+    width: touch.min,
+    height: touch.min,
+    borderRadius: radius.full,
+    backgroundColor: colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.85 },
 });

@@ -1,6 +1,7 @@
 // Dispatch helpers that don't touch React Native (unit tested with node:test).
 // The server decides who gets an offer, when it expires and what each side may
 // see; these helpers only format and pick what to show.
+import type { RiderDeliveryStep } from './delivery.ts';
 import { formatDistance, type OrderStatus } from './orders.ts';
 
 /** Seconds left on an offer, counted down locally from the server's figure. */
@@ -25,6 +26,42 @@ export function jobStep(status: OrderStatus, arrivedPickupAt: string | null): Jo
   if (status === 'accepted') return arrivedPickupAt ? 'arrived' : 'accepted';
   if (status === 'picked_up') return 'picked_up';
   return 'ended';
+}
+
+/** The rider's progress steps on a job, in order, for the job timeline. */
+export const JOB_STEPS = [
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'arrived', label: 'At pickup' },
+  { key: 'picked_up', label: 'Picked up' },
+  { key: 'at_dropoff', label: 'At drop-off' },
+  { key: 'paid', label: 'Paid' },
+] as const;
+
+/**
+ * Index of the step the job is on in JOB_STEPS, or null once the job has ended
+ * (the screen shows how it ended instead). After pickup the payment step decides:
+ * waiting for payment is "At drop-off", payment confirmed is "Paid".
+ */
+export function jobProgress(step: JobStep, delivery: RiderDeliveryStep): number | null {
+  if (step === 'accepted') return 0;
+  if (step === 'arrived') return 1;
+  if (step === 'picked_up') {
+    if (delivery === 'awaiting_payment') return 3;
+    if (delivery === 'handover') return 4;
+    return 2;
+  }
+  return null;
+}
+
+/** A short status word and tone for the rider's job, for its status pill. */
+export function jobStatusPill(
+  step: JobStep,
+  status: OrderStatus,
+): { label: string; tone: 'success' | 'warn' | 'danger' | 'info' } {
+  if (step !== 'ended') return { label: 'In progress', tone: 'info' };
+  if (status === 'delivered' || status === 'completed') return { label: 'Delivered', tone: 'success' };
+  if (status === 'payment_failed') return { label: 'Unpaid', tone: 'danger' };
+  return { label: 'Ended', tone: 'warn' };
 }
 
 export type JobAction = { kind: 'arrive' | 'pickup'; label: string } | null;

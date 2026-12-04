@@ -1,7 +1,11 @@
+import { ShieldCheck } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { colors, spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { Card } from '@/components/ui/Card';
+import { StatusPill, type Tone } from '@/components/ui/StatusPill';
+import { colors } from '@/constants/theme';
 import type { KycCardState } from '@/lib/kyc';
 import { Text } from '@/components/ui/Text';
 
@@ -22,11 +26,26 @@ const TITLES: Record<KycCardState, string> = {
   suspended: 'Rider account suspended',
 };
 
+const PILLS: Record<KycCardState, { label: string; tone: Tone }> = {
+  not_started: { label: 'Not started', tone: 'warn' },
+  pending: { label: 'In review', tone: 'info' },
+  approved: { label: 'Approved', tone: 'success' },
+  rejected: { label: 'Not approved', tone: 'danger' },
+  suspended: { label: 'Suspended', tone: 'danger' },
+};
+
 export function KycStatusCard({ state, rejectionReason, submittedAt, canOrder, onOpenForm }: KycStatusCardProps) {
   return (
-    <View style={[styles.card, state === 'rejected' || state === 'suspended' ? styles.alert : null]}>
-      <Text style={styles.eyebrow}>Rider verification</Text>
-      <Text style={styles.title}>{TITLES[state]}</Text>
+    <Card>
+      <View style={styles.header}>
+        <Text variant="label" style={styles.muted}>
+          Rider verification
+        </Text>
+        <StatusPill tone={PILLS[state].tone} label={PILLS[state].label} />
+      </View>
+      <Text variant="title2" style={styles.ink}>
+        {TITLES[state]}
+      </Text>
 
       {state === 'not_started' ? (
         <Text style={styles.body}>
@@ -46,10 +65,7 @@ export function KycStatusCard({ state, rejectionReason, submittedAt, canOrder, o
       ) : null}
 
       {state === 'rejected' ? (
-        <>
-          <Text style={styles.reasonLabel}>Reason</Text>
-          <Text style={styles.reason}>{rejectionReason}</Text>
-        </>
+        <Banner tone="danger" title="Reason" message={rejectionReason ?? undefined} />
       ) : null}
 
       {state === 'suspended' ? (
@@ -59,9 +75,9 @@ export function KycStatusCard({ state, rejectionReason, submittedAt, canOrder, o
         </Text>
       ) : null}
 
-      {state === 'not_started' ? <Button title="Start verification" onPress={onOpenForm} /> : null}
+      {state === 'not_started' ? <Button title="Start verification" icon={ShieldCheck} onPress={onOpenForm} /> : null}
       {state === 'rejected' ? <Button title="Fix and resubmit" onPress={onOpenForm} /> : null}
-    </View>
+    </Card>
   );
 }
 
@@ -70,11 +86,8 @@ function formatDate(iso: string): string {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
-  alert: { backgroundColor: colors.dangerTint, borderWidth: 1, borderColor: colors.dangerTint },
-  eyebrow: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase' },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
-  body: { fontSize: 15, color: colors.text },
-  reasonLabel: { fontSize: 13, fontWeight: '700', color: colors.danger, textTransform: 'uppercase' },
-  reason: { fontSize: 16, color: colors.danger },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  ink: { color: colors.ink },
+  muted: { color: colors.inkMuted },
+  body: { fontSize: 15, lineHeight: 22, color: colors.ink },
 });
