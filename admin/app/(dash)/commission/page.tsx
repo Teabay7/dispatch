@@ -6,6 +6,7 @@ import { formatNaira } from '@/lib/money';
 
 import { reverseEntry } from './actions';
 import { RecordPayment } from './record';
+import { Badge } from '@/components/Badge';
 
 export default async function Commission({ searchParams }: { searchParams: Promise<{ rider?: string; ref?: string }> }) {
   const { rider, ref } = await searchParams;
@@ -52,7 +53,7 @@ export default async function Commission({ searchParams }: { searchParams: Promi
               <tr key={r.rider_id}>
                 <td><a href={`/commission?rider=${r.rider_id}`}>{r.full_name}</a> ({r.plate_number})</td>
                 <td>{formatNaira(r.balance_kobo)}</td>
-                <td><span className="badge">{r.cycle_status ?? '—'}</span></td>
+                <td><Badge value={r.cycle_status ?? '—'} /></td>
                 <td>{r.trip_count ?? 0}/{r.trips_required ?? '—'}</td>
                 <td><code>{r.reference_code}</code></td>
               </tr>

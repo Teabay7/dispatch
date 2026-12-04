@@ -27,9 +27,9 @@ export function KycPhotos({ riderId }: { riderId: string }) {
         Show photos
       </button>
       {error ? <p className="error">{error}</p> : null}
-      <div className="grid">
+      <div className="photos">
         {urls.map((u, i) => (
-          <img key={u} src={u} alt={i === 0 ? 'ID photo' : 'Selfie'} referrerPolicy="no-referrer" style={{ maxWidth: '100%' }} />
+          <img key={u} src={u} alt={i === 0 ? 'ID photo' : 'Selfie'} referrerPolicy="no-referrer" />
         ))}
       </div>
     </div>

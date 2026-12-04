@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/guard';
 
 import { approveAccount, rejectAccount, revokeAccount } from './actions';
 import { Reveal } from './reveal';
+import { Badge } from '@/components/Badge';
 
 const STATUSES = ['pending', 'verified', 'rejected', 'revoked', 'replaced'] as const;
 
@@ -41,7 +42,7 @@ export default async function BankAccounts({ searchParams }: { searchParams: Pro
               <a href={`/riders/${b.rider_id}`}>{name}</a> (KYC name: {b.kyc_name ?? '—'}) · {b.bank_name} <Reveal accountId={b.id} masked={b.account_masked} />
             </p>
             <p className="muted">
-              Name given: {b.account_name} · match on submit: {b.name_match} · <span className="badge">{b.status}</span> · added{' '}
+              Name given: {b.account_name} · match on submit: <Badge value={b.name_match} /> · <Badge value={b.status} /> · added{' '}
               {formatDateTime(b.created_at)}
               {b.recorded_by ? ` · recorded by ${b.recorded_by}` : ''}
             </p>

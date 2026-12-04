@@ -18,14 +18,19 @@ export default async function Overview() {
   return (
     <>
       <h1>Needs attention</h1>
+      <p className="muted">Highlighted cards have items waiting. Each card opens the filtered list.</p>
       {error ? <p className="error">Could not load the counts.</p> : null}
       <div className="grid">
-        {CARDS.map(([key, label, href]) => (
-          <a key={key} href={href} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <div className="stat">{counts ? counts[key] : '—'}</div>
-            <div>{label}</div>
-          </a>
-        ))}
+        {CARDS.map(([key, label, href]) => {
+          const count = counts ? counts[key] : null;
+          const attention = typeof count === 'number' && count > 0;
+          return (
+            <a key={key} href={href} className={attention ? 'card stat-card attention' : 'card stat-card'}>
+              <div className="stat">{count ?? '—'}</div>
+              <div>{label}</div>
+            </a>
+          );
+        })}
       </div>
     </>
   );
